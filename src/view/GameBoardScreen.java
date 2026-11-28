@@ -52,8 +52,6 @@ public final class GameBoardScreen extends NeonScreen {
     private final Timer clockTimer = new Timer(1000, e -> updateClock());
     
     private final Runnable onRematch;
-    /** Bonus: the move log on the right of the board. */
-    private final MoveLogPanel moveLog = new MoveLogPanel();
     
     /** Bonus: the "achievement unlocked" banner over the board. */
     private final TrophyBanner trophyBanner = new TrophyBanner();
@@ -144,7 +142,6 @@ public final class GameBoardScreen extends NeonScreen {
         boardCard.setBorder(BorderFactory.createEmptyBorder(12, 14, 12, 14));
         boardCard.add(canvas, BorderLayout.CENTER);
         add(new JLayer<>(boardCard, trophyBanner), BorderLayout.CENTER);   // the banner is drawn over the board
-        add(moveLog, BorderLayout.EAST);
 
         RoundedCard controls = new RoundedCard(Theme.GLASS, 28);
         controls.setLayout(new BorderLayout(5, 8));
@@ -756,7 +753,6 @@ public final class GameBoardScreen extends NeonScreen {
         status.revalidate();
         updateHints();
         canvas.repaint();
-        moveLog.update(game.getLog());
         trophyBanner.update(game.getAchievements().getUnlocks());
     }
 
