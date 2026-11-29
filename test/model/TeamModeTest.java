@@ -1,17 +1,19 @@
 package model;
 
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import java.lang.reflect.Method;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Random;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 
-/** Standalone regression checks: no external test framework required. */
-public final class TeamModeRegressionTest {
-    private static int assertions;
+/** 2v2 Team Mode (bonus) and Classic rules. Siwar's regression checks, run as JUnit 5 tests. */
+class TeamModeTest {
 
     private static void check(boolean condition, String explanation) {
-        assertions++;
-        if (!condition) throw new AssertionError(explanation);
+        assertTrue(condition, explanation);
     }
 
     private static List<GameConfig.PlayerSetup> players() {
@@ -53,7 +55,8 @@ public final class TeamModeRegressionTest {
         invoke(game, "updateFinishingOrder", new Class<?>[0]);
     }
 
-    private static void configuration() {
+    @Test @DisplayName("Team Mode: teams are Red + Yellow and Green + Blue; four players are required")
+    void configuration() {
         check(!new GameConfig(Difficulty.EASY, players()).isTeamMode(), "Classic is default");
         check(GameConfig.teamOf(PlayerColor.RED) == GameConfig.teamOf(PlayerColor.YELLOW), "Red + Yellow team");
         check(GameConfig.teamOf(PlayerColor.GREEN) == GameConfig.teamOf(PlayerColor.BLUE), "Green + Blue team");
@@ -66,7 +69,8 @@ public final class TeamModeRegressionTest {
         }
     }
 
-    private static void teamVictories() throws Exception {
+    @Test @DisplayName("Team Mode: the game ends when both players of one team have finished")
+    void teamVictories() throws Exception {
         Game a = create(true);
         finishPlayer(a, PlayerColor.RED);
         update(a);
@@ -83,7 +87,8 @@ public final class TeamModeRegressionTest {
         check(b.isGameOver() && b.getWinningTeam() == 1, "Green + Blue win as a team");
     }
 
-    private static void classicStillWorks() throws Exception {
+    @Test @DisplayName("Classic: the game ends when three of four finish; no winning team")
+    void classicStillWorks() throws Exception {
         Game classic = create(false);
         finishPlayer(classic, PlayerColor.RED);
         finishPlayer(classic, PlayerColor.GREEN);
@@ -110,7 +115,8 @@ public final class TeamModeRegressionTest {
         throw new AssertionError("No shared unprotected square found");
     }
 
-    private static void friendlyCapture() throws Exception {
+    @Test @DisplayName("Team Mode: a teammate is never captured; Classic still captures")
+    void friendlyCapture() throws Exception {
         Game teams = create(true);
         Piece red = player(teams, PlayerColor.RED).getPieces().get(0);
         Piece yellow = player(teams, PlayerColor.YELLOW).getPieces().get(0);
@@ -130,7 +136,8 @@ public final class TeamModeRegressionTest {
         check(captures == 1 && classicBlue.isInCastle(), "Classic still captures other colors");
     }
 
-    private static void friendlyBlock() throws Exception {
+    @Test @DisplayName("Team Mode: a teammate's Double Block does not block, an opponent's does")
+    void friendlyBlock() throws Exception {
         Game teams = create(true);
         Piece yellow1 = player(teams, PlayerColor.YELLOW).getPieces().get(0);
         Piece yellow2 = player(teams, PlayerColor.YELLOW).getPieces().get(1);
@@ -144,14 +151,5 @@ public final class TeamModeRegressionTest {
                 "Yellow double block must not block Red teammate");
         check((Boolean) invoke(teams, "hasOpposingBlock", sig, PlayerColor.GREEN, ring, index),
                 "Yellow double block must block Green opponent");
-    }
-
-    public static void main(String[] args) throws Exception {
-        configuration();
-        teamVictories();
-        classicStillWorks();
-        friendlyCapture();
-        friendlyBlock();
-        System.out.println("PASS: " + assertions + " team/classic regression assertions");
     }
 }
