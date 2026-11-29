@@ -69,9 +69,6 @@ public final class AchievementTracker {
                 correctStreak.put(actor, 0);
                 answeredWrong.add(actor);
                 break;
-            case TURN_LOST:
-                if (e.getText().startsWith("rolled a third 6")) unlock(found, players, actor, Achievement.INFINITE_LOOP, e);
-                break;
             case SURPRISE:
                 if (e.getText().contains("jumps to FINISH")) unlock(found, players, actor, Achievement.LUCKY_COMMIT, e);
                 break;
@@ -91,16 +88,11 @@ public final class AchievementTracker {
 
     /** Trophies that depend on where the pieces are, checked after every event. */
     private void checkBoard(List<Unlock> found, List<Game.Player> players, Board board, LogEntry e) {
-        boolean helloTaken = anyoneHas(Achievement.HELLO_WORLD);
         boolean deployedTaken = anyoneHas(Achievement.DEPLOYED);
         int mostHome = 0;
         for (Game.Player p : players) mostHome = Math.max(mostHome, finished(p));
         for (Game.Player p : orderedFrom(players, e.getColor())) {
             List<Piece> pieces = p.getPieces();
-            if (!helloTaken && pieces.stream().anyMatch(x -> !x.isInCastle())) {
-                unlock(found, players, p.getColor(), Achievement.HELLO_WORLD, e);
-                helloTaken = true;
-            }
             if (!deployedTaken && pieces.stream().anyMatch(Piece::isFinished)) {
                 unlock(found, players, p.getColor(), Achievement.DEPLOYED, e);
                 deployedTaken = true;

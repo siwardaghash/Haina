@@ -16,17 +16,6 @@ class AchievementTrackerTest {
         return tracker.onEvent(new LogEntry(who, who.getLabel(), kind, text, 0, other), f.game.getPlayers(), f.board);
     }
 
-    @Test @DisplayName("Hello, World!: the first player to get a piece out of the castle earns it (in the game log too)")
-    void helloWorldGoesToTheFirstPieceOut() {
-        Fixture easy = new Fixture(Difficulty.EASY, PlayerColor.RED, PlayerColor.GREEN);
-        easy.roll(6);
-        easy.game.move(0);
-        assertTrue(easy.game.getAchievements().has(PlayerColor.RED, Achievement.HELLO_WORLD));
-        assertFalse(easy.game.getAchievements().has(PlayerColor.GREEN, Achievement.HELLO_WORLD));
-        assertTrue(easy.game.getLog().stream().anyMatch(e -> e.getKind() == LogEntry.Kind.ACHIEVEMENT
-                && e.getText().equals("unlocked Hello, World!")));
-    }
-
     @Test @DisplayName("Bug Squasher after 3 captures, Merge Conflict for the player captured 3 times")
     void threeCaptures() {
         event(PlayerColor.RED, LogEntry.Kind.CAPTURE, "captured", PlayerColor.GREEN);
@@ -66,11 +55,9 @@ class AchievementTrackerTest {
         assertTrue(tracker.has(PlayerColor.RED, Achievement.SENIOR_DEV));
     }
 
-    @Test @DisplayName("Infinite Loop on a third 6, Lucky Commit on the straight-to-FINISH surprise")
+    @Test @DisplayName("Lucky Commit on the straight-to-FINISH surprise")
     void eventTrophies() {
-        event(PlayerColor.GREEN, LogEntry.Kind.TURN_LOST, "rolled a third 6 in a row: turn cancelled", null);
         event(PlayerColor.RED, LogEntry.Kind.SURPRISE, "surprise! piece 2 jumps to FINISH", null);
-        assertTrue(tracker.has(PlayerColor.GREEN, Achievement.INFINITE_LOOP));
         assertTrue(tracker.has(PlayerColor.RED, Achievement.LUCKY_COMMIT));
     }
 

@@ -5,8 +5,6 @@ package model;
  * The {@link AchievementTracker} decides when a player earns one.
  */
 public enum Achievement {
-    HELLO_WORLD("Hello, World!", "Be the first to get a piece out of the castle", Tier.COMMON),
-    INFINITE_LOOP("Infinite Loop", "Roll three 6s in a row", Tier.COMMON),
     MERGE_CONFLICT("Merge Conflict", "Get captured 3 times in one game", Tier.COMMON),
     FIREWALL("Firewall", "Build a Double Block with two of your pieces", Tier.COMMON),
     SENIOR_DEV("Senior Dev", "Answer a hard question correctly", Tier.RARE),
