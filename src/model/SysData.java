@@ -92,12 +92,19 @@ public final class SysData {
     }
 
     public File historyFile() { return new File(directory, "history.csv"); }
+    public File questionPerformanceFile() {
+        return new File(directory, "question-performance.csv");
+    }
     public File questionsFile() { return new File(directory, "questions.dat"); }
     /** The old readable bank; read once, encrypted into questions.dat, then removed. */
     public File legacyQuestionsFile() { return new File(directory, "questions.xml"); }
     public File adminFile() { return new File(directory, "admin.xml"); }
 
     public GameHistory history() { return new GameHistory(historyFile().toPath()); }
+    public QuestionPerformanceStore questionPerformance() {
+        return new QuestionPerformanceStore(
+                questionPerformanceFile().toPath());
+    }
     // Bonus: the trophies earned by each player (data/achievements.csv).
     public File trophiesFile() { return new File(directory, "achievements.csv"); }
     public TrophyStore trophies() { return new TrophyStore(trophiesFile().toPath()); }

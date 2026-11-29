@@ -293,8 +293,12 @@ public final class GameHistoryScreen extends NeonScreen {
         try {
             java.util.List<String> players = new java.util.ArrayList<>();
             for (PlayerStatistics p : PlayerStatistics.from(controller.records())) players.add(p.name());
-            TrophyCabinet.show(this, players, controller.trophies());
-        } catch (IOException e) {
+            TrophyCabinet.show(
+                    this,
+                    players,
+                    controller.trophies(),
+                    controller.questionPerformance());
+            } catch (IOException e) {
             Theme.neonMessage(this, "Trophies error", "Could not load trophies: " + e.getMessage(), Theme.RED);
         }
     }

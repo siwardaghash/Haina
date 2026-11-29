@@ -28,6 +28,8 @@ public final class Game {
     private int winningTeam = -1;
     private final Random random;
     private final List<Player> players = new ArrayList<>();
+    private final QuestionPerformanceTracker questionPerformance =
+            new QuestionPerformanceTracker();
     private final long startedAtMillis = System.currentTimeMillis();
     private final List<Player> finishingOrder = new ArrayList<>();
     private boolean gameOver;
@@ -196,6 +198,9 @@ public final class Game {
 
     public List<Player> getPlayers() { return Collections.unmodifiableList(players); }
     public Player getCurrentPlayer() { return players.get(current); }
+    public QuestionPerformanceTracker getQuestionPerformanceTracker() {
+        return questionPerformance;
+    }
     public int getStepDie() { return stepDie; }
     public int getExtraDie() { return extraDie; }
     public int getSteps() { return steps; }
@@ -216,8 +221,16 @@ public final class Game {
         currentRollIsBonus = bonusRollReady;
         bonusRollReady = false;
         rollAvailable = true;
-        stepDie = random.nextInt(6) + 1;
-        extraDie = currentRollIsBonus ? random.nextInt(6) + 1 : difficulty == Difficulty.EASY ? 0 : random.nextInt(difficulty == Difficulty.MEDIUM ? 3 : 6) + 1;
+        stepDie = new StepDieCreator().roll(random);
+		if (currentRollIsBonus) {
+		    extraDie = new UltraBoostDieCreator().roll(random);
+		} else if (difficulty == Difficulty.EASY) {
+		    extraDie = 0;
+		} else if (difficulty == Difficulty.MEDIUM) {
+		    extraDie = new BoostDieCreator().roll(random);
+		} else {
+		    extraDie = new UltraBoostDieCreator().roll(random);
+		}
         steps = difficulty == Difficulty.EASY && !currentRollIsBonus ? stepDie : stepDie * (extraDie - 1);
         if (!currentRollIsBonus) {
             if (stepDie == 6) consecutiveSixes++;
@@ -443,6 +456,8 @@ public final class Game {
         lastSurprise = null;
         Question question = pendingQuestion;
         boolean correct = question.getCorrect() == chosenIndex;
+        questionPerformance.recordAnswer(
+                getCurrentPlayer().getName(), correct);
         int distance = "easy".equals(question.getLevel()) ? 1 : "medium".equals(question.getLevel()) ? 2 : 3;
         int direction = correct ? 1 : -1;
         Piece moved = questionPiece;
