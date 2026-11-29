@@ -20,8 +20,17 @@ public final class GameController {
     private final Bot bot = new Bot(new Random());
     /** Observer of the game: saves the result to the history as soon as the game ends. */
     private final HistoryRecorder recorder = new HistoryRecorder(finished -> {
-        SysData.get().history().append(finished);
-        SysData.get().trophies().append(finished);   // bonus: the trophies earned in it
+
+        // Save the completed game and obtain its unique ID.
+        long gameId = SysData.get().history()
+                .append(finished).getGameId();
+
+        // Save each player's question performance.
+        SysData.get().questionPerformance()
+                .append(finished, gameId);
+
+        // Save the trophies earned in the game.
+        SysData.get().trophies().append(finished);
     });
 
     /** Builds the board for the chosen level and starts a game (FR-6, FR-7). */
