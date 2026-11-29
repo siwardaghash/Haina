@@ -23,6 +23,8 @@
 - **Scoreboard:** Track player performance and game statistics.
 - **Trophy Cabinet:** Earn achievements through gameplay and view each player's trophy collection.
 - **Learning Statistics:** Track lifetime correct answers, incorrect answers, total answers and accuracy for each player across games.
+- **Question Wizard (Admin):** Administrator login, then manage the question bank: neon question cards, difficulty filters (All / Easy / Medium / Hard) with counts, live search by text or ID, and add / edit / delete. The add/edit form uses difficulty pills and a click-to-mark correct answer, highlights empty fields before saving, and confirms every change with a short on-screen message.
+- **Neon Visual Design:** All screens share one animated neon theme (dark animated background, glowing buttons, neon pop-ups and scrollbars).
 - **How to Play:** Interactive guide covering game setup, turns, dice, questions, surprises, team mode and Bot Mode.
 
 ## DATA FILES
@@ -41,12 +43,12 @@ On the first start, a `data` folder is created next to the JAR.
 - **Singleton:** `AppController` provides centralized application control and screen navigation.
 - **Observer:** `Game` is the subject of the Observer pattern (`GameObserver`). The board screen observes the game and updates its displayed state.
 - **Factory Method:** Encapsulates dice creation through a creator hierarchy. Concrete creators instantiate the appropriate dice implementations, while the game uses the creation abstraction instead of directly constructing concrete dice objects.
-
+- **Template Method:** `NeonScreen` is an abstract base class for the game's screens. Its final template methods (`paintComponent`, `addNotify`, `removeNotify`) fix the order of every screen's painting and lifecycle: start the animation timer, paint the background, paint the extras, stop the timer. Each screen fills in only the hook methods it needs (`paintBackground`, `paintExtras`, `onTick`, `onShown`, `onHidden`). Used by 8 screens: Opening, Game Setup, Game Board, End Game, Team End Game, Game History, How to Play and the Question Wizard.
 ## PACKAGES (MVC)
 
 - **model** – game rules and data: `Board`, `Piece`, `Game`, `Question`, `QuestionBank`, `GameHistory`, `SysData`, `QuestionPerformance`, and dice-related classes.
 
-- **view** – Swing screens and components: opening, setup, board, end of game, history, How to Play, question wizard, Trophy Cabinet and Learning Stats dashboard.
+- **view** – Swing screens and components:`NeonScreen` (Template Method base class), opening, setup, board, end of game, history, How to Play, question wizard, Trophy Cabinet and Learning Stats dashboard.
 
 - **controller** – application and game coordination: `AppController` (Singleton, switches screens), `GameController`, `AdminController`, `HistoryController`, `Main` (program entry point), and `CreateAdmin` (team tool).
 
