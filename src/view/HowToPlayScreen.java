@@ -139,6 +139,12 @@ public class HowToPlayScreen extends NeonScreen  {
             "• The first team to bring all eight of its pieces to Finish Home wins.\n" +
             "• Classic Mode remains unchanged. Team matches are not currently saved in Classic game history.",
             new Color(109, 188, 255));
+		addCard(content, "10  BOT MODE",
+		    "• In Game Setup, use the HUMAN/BOT switch on any player's card to let the computer control that player.\n" +
+		    "• BOT players take their turns automatically: they roll, choose a piece, answer questions, and make surprise-event choices.\n" +
+		    "• You can combine HUMAN and BOT players in the same game, including 2 vs 2 Teams.\n" +
+		    "• BOT answers can be correct or incorrect. Their chance of answering correctly depends on the question level.",
+		    new Color(174, 139, 245));
 
         // mini visuals inside the cards
         cards.get(2).add(diceExample(), BorderLayout.SOUTH);    // 03 THE DICE
@@ -161,8 +167,7 @@ public class HowToPlayScreen extends NeonScreen  {
         add(scrollPane, BorderLayout.CENTER);
 
         // quick-jump chips under the title
-        String[] chipNames = {"SETUP", "TURN", "DICE", "BOARD", "QUESTIONS", "SURPRISES", "CAPTURE", "WIN", "TEAMS"};
-        JPanel chips = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
+        String[] chipNames = {"SETUP", "TURN", "DICE", "BOARD", "QUESTIONS", "SURPRISES", "CAPTURE", "WIN", "TEAMS", "BOTS"};        JPanel chips = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
         chips.setOpaque(false);
         chips.setBorder(new EmptyBorder(14, 0, 0, 0));
         for (int i = 0; i < cards.size(); i++) {
@@ -592,6 +597,58 @@ public class HowToPlayScreen extends NeonScreen  {
 				
 				    break;
 				}
+				case 10: { // BOT: computer with a speech bubble
+				    // Computer screen with a robot face
+				    float left = cx - k * 0.95f;
+				    float top = cy - k * 0.25f;
+				
+				    g2.draw(new java.awt.geom.RoundRectangle2D.Float(
+				            left, top, k * 1.9f, k * 1.2f, k * 0.25f, k * 0.25f));
+				
+				    // Robot eyes
+				    float eye = k * 0.10f;
+				    g2.fill(new java.awt.geom.Ellipse2D.Float(
+				            cx - k * 0.4f, cy + k * 0.12f, eye * 2, eye * 2));
+				    g2.fill(new java.awt.geom.Ellipse2D.Float(
+				            cx + k * 0.2f, cy + k * 0.12f, eye * 2, eye * 2));
+				
+				    // Robot smile
+				    g2.draw(new java.awt.geom.Arc2D.Float(
+				            cx - k * 0.3f, cy + k * 0.28f,
+				            k * 0.6f, k * 0.3f, 200, 140,
+				            java.awt.geom.Arc2D.OPEN));
+				
+				    // Monitor stand
+				    g2.draw(new java.awt.geom.Line2D.Float(
+				            cx, cy + k * 0.95f, cx, cy + k * 1.15f));
+				    g2.draw(new java.awt.geom.Line2D.Float(
+				            cx - k * 0.4f, cy + k * 1.17f,
+				            cx + k * 0.4f, cy + k * 1.17f));
+				
+				    // Speech bubble above the robot
+				    g2.draw(new java.awt.geom.RoundRectangle2D.Float(
+				            cx + k * 0.08f, cy - k * 1.55f,
+				            k * 1.2f, k * 0.72f, k * 0.2f, k * 0.2f));
+				
+				    // Bubble tail
+				    java.awt.geom.Path2D tail = new java.awt.geom.Path2D.Float();
+				    tail.moveTo(cx + k * 0.35f, cy - k * 0.83f);
+				    tail.lineTo(cx + k * 0.25f, cy - k * 0.25f);
+				    tail.lineTo(cx + k * 0.65f, cy - k * 0.83f);
+				    g2.draw(tail);
+				
+				    // Three dots inside the bubble
+				    float dot = k * 0.07f;
+				    for (int i = 0; i < 3; i++) {
+				        g2.fill(new java.awt.geom.Ellipse2D.Float(
+				                cx + k * (0.28f + i * 0.32f) - dot,
+				                cy - k * 1.23f - dot,
+				                dot * 2, dot * 2));
+				    }
+				
+				    break;
+				}
+
 
                     default: { // 5 = ?, 6 = !, 8 = crown
                         String symbol = number == 5 ? "?" : number == 6 ? "!" : "\u265B";
