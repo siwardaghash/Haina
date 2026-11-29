@@ -566,6 +566,33 @@ public class HowToPlayScreen extends NeonScreen  {
                         g2.fill(star);
                         break;
                     }
+
+				case 9: { // 2 vs 2 team mode: four players in two teams
+				    float pawnSize = k * 0.28f;
+				    float xOffset = k * 0.55f;
+				    float yOffset = k * 0.42f;
+				
+				    // Team on the left
+				    Theme.paintPawn(g2,
+				            cx - xOffset, cy - yOffset,
+				            pawnSize, Color.WHITE, 255);
+				
+				    Theme.paintPawn(g2,
+				            cx - xOffset, cy + yOffset,
+				            pawnSize, Color.WHITE, 255);
+				
+				    // Team on the right
+				    Theme.paintPawn(g2,
+				            cx + xOffset, cy - yOffset,
+				            pawnSize, Color.WHITE, 255);
+				
+				    Theme.paintPawn(g2,
+				            cx + xOffset, cy + yOffset,
+				            pawnSize, Color.WHITE, 255);
+				
+				    break;
+				}
+
                     default: { // 5 = ?, 6 = !, 8 = crown
                         String symbol = number == 5 ? "?" : number == 6 ? "!" : "\u265B";
                         g2.setFont(new Font("SansSerif", Font.BOLD, Math.round(r * 1.1f)));
