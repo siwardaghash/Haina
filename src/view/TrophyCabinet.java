@@ -11,6 +11,7 @@ import java.util.Map;
 import javax.swing.*;
 import model.Achievement;
 import model.TrophyStore;
+import model.QuestionPerformance;
 
 /**
  * Bonus: the Trophy Cabinet window from the Game History screen. Pick a player to see all
@@ -23,8 +24,9 @@ final class TrophyCabinet {
     private TrophyCabinet() { }
 
     /** Opens the cabinet; {@code players} are all names from the history. */
-    static void show(Component parent, List<String> players, Map<String, TrophyStore.Collection> collections) {
-        // every player, the one with the most trophies first (then A-Z)
+    static void show(Component parent, List<String> players,
+            Map<String, TrophyStore.Collection> collections,
+            Map<String, QuestionPerformance> performance) {        // every player, the one with the most trophies first (then A-Z)
         List<String> names = new ArrayList<>(players);
         for (String name : collections.keySet()) if (!names.contains(name)) names.add(name);
         names.sort((a, b) -> {
@@ -66,8 +68,53 @@ final class TrophyCabinet {
         card.setBorder(BorderFactory.createEmptyBorder(24, 30, 20, 30));
         card.add(Theme.neonHeading("TROPHY CABINET", GOLD, 32f), BorderLayout.NORTH);
 
-        Shelf shelf = new Shelf();
-        card.add(shelf, BorderLayout.CENTER);
+
+		Shelf shelf = new Shelf();
+		
+		// Create the two profile tabs
+		JButton trophiesTab = new JButton("TROPHIES");
+		JButton statsTab = new JButton("LEARNING STATS");
+		
+		styleTabButton(trophiesTab, true);
+		styleTabButton(statsTab, false);
+		
+		JPanel tabBar = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
+		tabBar.setOpaque(false);
+		tabBar.add(trophiesTab);
+		tabBar.add(statsTab);
+		
+		CardLayout viewLayout = new CardLayout();
+		
+		JPanel views = new JPanel(viewLayout);
+		views.setOpaque(false);
+		
+		// Existing trophies content
+		views.add(shelf, "trophies");
+		
+		LearningStatsPanel statsPanel = new LearningStatsPanel();
+		views.add(statsPanel, "stats");
+		
+		// Combine tabs and content
+		JPanel shelfContent = new JPanel(new BorderLayout(0, 12));
+		shelfContent.setOpaque(false);
+		shelfContent.add(tabBar, BorderLayout.NORTH);
+		shelfContent.add(views, BorderLayout.CENTER);
+		
+		card.add(shelfContent, BorderLayout.CENTER);
+		
+		// Tab actions
+		trophiesTab.addActionListener(e -> {
+		    viewLayout.show(views, "trophies");
+		    styleTabButton(trophiesTab, true);
+		    styleTabButton(statsTab, false);
+		});
+		
+		statsTab.addActionListener(e -> {
+		    viewLayout.show(views, "stats");
+		    styleTabButton(trophiesTab, false);
+		    styleTabButton(statsTab, true);
+		});
+
 
         // left: search box and the list of players (scrolls, so it works for any number of players)
         DefaultListModel<String> model = new DefaultListModel<>();
@@ -80,8 +127,14 @@ final class TrophyCabinet {
         list.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         list.addListSelectionListener(e -> {
             String name = list.getSelectedValue();
-            if (!e.getValueIsAdjusting() && name != null) shelf.show(name, all.get(name));
-        });
+            if (!e.getValueIsAdjusting() && name != null) {
+                QuestionPerformance stats = performance.getOrDefault(
+                        name, new QuestionPerformance(0, 0));
+
+                shelf.show(name, all.get(name), stats);
+                statsPanel.show(name, stats);
+            }
+            });
         list.addMouseMotionListener(new MouseAdapter() {
             @Override public void mouseMoved(MouseEvent e) {
                 int i = list.locationToIndex(e.getPoint());
@@ -154,8 +207,11 @@ final class TrophyCabinet {
         card.add(side, BorderLayout.WEST);
 
         filter.run();                              // fills the list and selects the first player
-        if (all.isEmpty()) shelf.show(null, null);
-
+        if (all.isEmpty()) {
+            QuestionPerformance empty = new QuestionPerformance(0, 0);
+            shelf.show(null, null, empty);
+            statsPanel.show(null, empty);
+        }
         NeonButton close = new NeonButton("CLOSE", LAVENDER, NeonButton.Glyph.BACK, null);
         close.setChevron(false);
         close.setFocusable(false);
@@ -185,6 +241,27 @@ final class TrophyCabinet {
         TrophyStore.Collection c = collections.get(name);
         return c == null ? 0 : c.distinct();
     }
+    
+
+	private static void styleTabButton(JButton button, boolean selected) {
+	    Color accent = selected ? GOLD : LAVENDER;
+	
+	    button.setFont(Theme.semibold(13f));
+	    button.setForeground(selected ? Theme.TEXT : Theme.MUTED);
+	    button.setBackground(new Color(27, 22, 52));
+	    button.setOpaque(true);
+	    button.setFocusPainted(false);
+	    button.setPreferredSize(new Dimension(180, 42));
+	    button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+	
+	    button.setBorder(BorderFactory.createCompoundBorder(
+	            BorderFactory.createLineBorder(
+	                    Theme.alpha(accent, selected ? 210 : 65),
+	                    selected ? 2 : 1),
+	            BorderFactory.createEmptyBorder(9, 18, 9, 18)
+	    ));
+	}
+
 
     /** One row of the player list: place, name, trophy count and a small progress bar. */
     private static final class PlayerRow extends JComponent implements ListCellRenderer<String> {
@@ -273,6 +350,7 @@ final class TrophyCabinet {
         private static final int TOP = 74;
         private String player;
         private TrophyStore.Collection collection;
+        private QuestionPerformance performance;
         private Point mouse = new Point(-1, -1);
         private long shownAt;
 
@@ -287,13 +365,14 @@ final class TrophyCabinet {
             });
         }
 
-        void show(String player, TrophyStore.Collection collection) {
+        void show(String player, TrophyStore.Collection collection,
+                QuestionPerformance performance) {
             this.player = player;
             this.collection = collection;
+            this.performance = performance;
             shownAt = System.currentTimeMillis();
             repaint();
         }
-
         @Override
         protected void paintComponent(Graphics g) {
             Graphics2D g2 = (Graphics2D) g.create();
