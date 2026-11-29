@@ -20,19 +20,23 @@ public final class GameBoardScreen extends NeonScreen {
     private static final Color INK = new Color(245, 248, 255);
     private static final Color MUTED = new Color(166, 184, 217);
     private static final Color GOLD = new Color(255, 199, 92);
+    /** Width of the turn / dice / message panel on the right of the board. */
+    private static final int SIDE_WIDTH = 320;
     private final GameController controller;
     private final Game game;           // read only: every action goes through the controller
     private final model.Difficulty difficulty;
     private boolean resultShown; 
     private final Runnable onBackToMenu;
     private final BoardCanvas canvas;
-    private final JLabel status;
+    private final JTextPane status;
     private final DiceView dice;
     private final DiceView extraDice;
     private final JLabel extraCaption;
     private boolean animating;
     /** Bonus: the player whose action is being resolved is a bot (the turn may pass before its windows). */
     private boolean actorIsBot;
+    /** The name of the player whose action is being shown (the turn may already have passed). */
+    private String actorName = "";
     private boolean botScheduled;
     private boolean lastRollBonus;
     private final Random effects = new Random();
@@ -143,11 +147,11 @@ public final class GameBoardScreen extends NeonScreen {
         boardCard.add(canvas, BorderLayout.CENTER);
         add(new JLayer<>(boardCard, trophyBanner), BorderLayout.CENTER);   // the banner is drawn over the board
 
+        // The turn, clock, dice and messages sit in a panel on the right, so the board gets the full height.
         RoundedCard controls = new RoundedCard(Theme.GLASS, 28);
-        controls.setLayout(new BorderLayout(5, 8));
-        controls.setBorder(BorderFactory.createEmptyBorder(13, 16, 14, 16));
-        JPanel information = new JPanel(new BorderLayout(10, 0));
-        information.setOpaque(false);
+        controls.setLayout(new GridBagLayout());
+        controls.setBorder(BorderFactory.createEmptyBorder(18, 16, 18, 16));
+        controls.setPreferredSize(new Dimension(SIDE_WIDTH, 10));
         playerTag = new JLabel("", SwingConstants.LEFT) {
         	@Override
         	protected void paintComponent(Graphics g) {
@@ -180,12 +184,10 @@ public final class GameBoardScreen extends NeonScreen {
         // Same font and border as refresh() uses, so the tag is wide enough from the start.
         playerTag.setFont(new Font("SansSerif", Font.BOLD, 22));
         playerTag.setBorder(BorderFactory.createEmptyBorder(10, 20, 10, 20));
-        information.add(playerTag, BorderLayout.WEST);
         gameClock.setForeground(Theme.TEXT);
         gameClock.setFont(Theme.semibold(17f));
         gameClock.setToolTipText("Total game time");
         updateClock();
-        information.add(gameClock, BorderLayout.CENTER);
         dice = new DiceView();
         dice.setForeground(new Color(24, 36, 60));
         dice.setOpaque(false);
@@ -215,13 +217,7 @@ public final class GameBoardScreen extends NeonScreen {
         tray.add(withCaption(dice, caption("STEP")));
         tray.add(withCaption(extraDice, extraCaption));
 
-        JPanel dicePanel = new JPanel(new BorderLayout(12, 0));
-        dicePanel.setOpaque(false);
-
-        dicePanel.add(tray, BorderLayout.WEST);
-        dicePanel.add(movementInfo, BorderLayout.EAST);
-        information.add(dicePanel, BorderLayout.EAST);
-        controls.add(information, BorderLayout.NORTH);
+        movementInfo.setPreferredSize(new Dimension(SIDE_WIDTH - 32, 40));
         // Space rolls the dice, like a click on the dice (prototype feedback).
         getInputMap(WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke("SPACE"), "rollDice");
         getActionMap().put("rollDice", new AbstractAction() {
@@ -244,11 +240,46 @@ public final class GameBoardScreen extends NeonScreen {
             dice.repaint();
             extraDice.repaint();
         });
-        status = new JLabel("", SwingConstants.CENTER);
+        // The message wraps to the width of the side panel, centred, so long messages are never cut.
+        status = new JTextPane() {
+            private static final long serialVersionUID = 1L;
+            @Override public void setText(String text) {
+                super.setText(text);
+                javax.swing.text.SimpleAttributeSet centre = new javax.swing.text.SimpleAttributeSet();
+                javax.swing.text.StyleConstants.setAlignment(centre, javax.swing.text.StyleConstants.ALIGN_CENTER);
+                javax.swing.text.StyleConstants.setLineSpacing(centre, 0.15f);
+                getStyledDocument().setParagraphAttributes(0, getDocument().getLength(), centre, false);
+            }
+        };
+        status.setEditable(false);
+        status.setFocusable(false);
+        status.setOpaque(false);
+        status.setHighlighter(null);
         status.setForeground(MUTED);
         status.setFont(new Font("SansSerif", Font.PLAIN, 13));
-        controls.add(status, BorderLayout.SOUTH);
-        add(controls, BorderLayout.SOUTH);
+        // Fixed sizes: a long message must not make the layout squeeze the dice away.
+        status.setPreferredSize(new Dimension(SIDE_WIDTH - 32, 120));
+        status.setMinimumSize(new Dimension(SIDE_WIDTH - 32, 60));
+        tray.setMinimumSize(tray.getPreferredSize());
+        movementInfo.setMinimumSize(movementInfo.getPreferredSize());
+
+        GridBagConstraints c = new GridBagConstraints();
+        c.gridx = 0;
+        c.fill = GridBagConstraints.HORIZONTAL;
+        c.weightx = 1;
+        c.insets = new Insets(0, 0, 14, 0);
+        controls.add(playerTag, c);
+        c.fill = GridBagConstraints.NONE;
+        controls.add(gameClock, c);
+        c.insets = new Insets(10, 0, 6, 0);
+        controls.add(tray, c);
+        c.insets = new Insets(0, 0, 10, 0);
+        controls.add(movementInfo, c);
+        c.fill = GridBagConstraints.BOTH;
+        c.weighty = 1;                                   // the message takes the rest of the height
+        c.insets = new Insets(4, 0, 0, 0);
+        controls.add(status, c);
+        add(controls, BorderLayout.EAST);
         refresh();
     }
 
@@ -361,9 +392,11 @@ public final class GameBoardScreen extends NeonScreen {
         boolean turnPassed = game.getCurrentPlayer() != roller;
         String extraName = difficulty.hasUltraBoostDie() || lastRollBonus ? "ULTRA" : "BOOST";
         int step = game.getStepDie();
+        // When every other player has to skip this turn, the same player plays again: say why.
+        String again = "  The other players skip this turn, so " + roller.getName() + " plays again.";
         if (game.getMessage().contains("third 6"))
             return "THIRD 6 IN A ROW! " + roller.getName() + " loses the turn and no piece moves (FR-14)."
-                    + "  Turn passes to " + game.getCurrentPlayer().getName() + ".";
+                    + (turnPassed ? "  Turn passes to " + game.getCurrentPlayer().getName() + "." : again);
         String rolled = roller.getName() + " rolled " + step
                 + (game.getExtraDie() > 0 ? " and " + game.getExtraDie() + " on the " + extraName + " die" : "") + ". ";
         String reason;
@@ -371,7 +404,7 @@ public final class GameBoardScreen extends NeonScreen {
         else if (game.getSteps() == 0) reason = "A 1 on the " + extraName + " die means 0 steps.";
         else reason = "No piece can move " + game.getSteps() + " step(s).";
         String next = turnPassed ? "  Turn passes to " + game.getCurrentPlayer().getName() + "."
-                                 : "  A 6 gives another roll.";
+                : game.getMessage().contains("grants another roll") ? "  A 6 gives another roll." : again;
         return rolled + reason + next;
     }
 
@@ -382,6 +415,7 @@ public final class GameBoardScreen extends NeonScreen {
     private void moveAnimated(int index) {
         if (animating || !game.isAwaitingPiece() || !game.canMove(index)) return;
         actorIsBot = game.getCurrentPlayer().isBot();
+        actorName = game.getCurrentPlayer().getName();
         movesMade.merge(game.getCurrentPlayer().getColor(), 1, Integer::sum);
         notice = null;
         Piece piece = game.getCurrentPlayer().getPieces().get(index);
@@ -541,11 +575,25 @@ public final class GameBoardScreen extends NeonScreen {
         }
         Sound.surprise();
         if (actorIsBot) {                         // a bot does not wait for a click: the message stays in the panel
-            notice = "SURPRISE: " + text.replace('\n', ' ')
-                    .replace("click one of the glowing pieces on the board", "the bot picks one");
+            notice = "SURPRISE for " + actorName + ": " + botSurpriseText(surprise);
             return;
         }
         GameDialogs.showSurprise(this, surprise, text);
+    }
+
+    /** The surprise in the third person, for the panel during a bot's turn (no "you"). */
+    private String botSurpriseText(Game.SurpriseEvent surprise) {
+        switch (surprise) {
+            case DIRECT_FINISH: return "the piece goes straight to FINISH HOME!";
+            case RETURN_CASTLE: return "the piece goes back to the castle.";
+            case BACK_THREE: return "the piece moves back 3 squares (it stops before a Double Block).";
+            case SKIP_NEXT_TURN: return game.getMessage().contains("extra turn after 6 cancelled")
+                    ? "the extra turn from the 6 is cancelled." : actorName + " loses the next turn.";
+            case BONUS_ULTRABOOST: return actorName + " rolls again right now with the Step die and the ULTRA die.";
+            default: return game.isAwaitingSurpriseTarget()
+                    ? "the bot picks an opponent's piece; a die is rolled and it moves back half the result (rounded up)."
+                    : "no opponent piece can move back, so this surprise is cancelled.";
+        }
     }
 
     /** The current player clicked an opponent piece for the "move an opponent back" surprise. */
@@ -561,7 +609,7 @@ public final class GameBoardScreen extends NeonScreen {
         String result = owner.getName() + "'s piece " + (pieceIndex + 1) + " moves back " + moved + " step(s)"
                 + (moved < (die + 1) / 2 ? " (stopped by its start square or a Double Block)." : ".");
         if (actorIsBot) {
-            notice = "SURPRISE: the bot rolled " + die + ". " + result;
+            notice = "SURPRISE: " + actorName + " rolled " + die + ". " + result;
             canvas.say(target, target.getProgress(), "Sent back " + moved + " step(s)", BoardCanvas.playerColor(owner.getColor()));
         } else GameDialogs.info(this, GameDialogs.SURPRISE, "DIE: " + die, result, null);
         showSurpriseIfAny();
@@ -638,6 +686,7 @@ public final class GameBoardScreen extends NeonScreen {
     private void botStep() {
         if (animating || !isShowing() || !controller.isBotTurn() || game.getPendingQuestion() != null) return;
         actorIsBot = true;
+        actorName = game.getCurrentPlayer().getName();
         if (game.isAwaitingSurpriseTarget()) {
             int[] target = controller.botChooseSurpriseTarget();
             if (target != null) chooseSurpriseTarget(target[0], target[1]);
@@ -681,10 +730,7 @@ public final class GameBoardScreen extends NeonScreen {
                 return;
             }
             Game.Player winner = game.getFinishingOrder().get(0);
-            String winnerColor = winner.getColor().getLabel()
-                    .toUpperCase(java.util.Locale.ROOT);
-
-            status.setText(winnerColor + " WINS!");
+            status.setText(winner.getName().toUpperCase(java.util.Locale.ROOT) + " WINS!");
             status.setForeground(BoardCanvas.playerColor(winner.getColor()));
             status.setFont(status.getFont().deriveFont(Font.BOLD, 24f));
 
@@ -742,10 +788,14 @@ public final class GameBoardScreen extends NeonScreen {
         playerTag.revalidate();
         playerTag.repaint();
         boolean highlight = notice != null || game.isAwaitingPiece() || game.isAwaitingSurpriseTarget();
+        boolean botTurn = current.isBot();
         status.setText(game.isAwaitingSurpriseTarget()
-                ? "Surprise: " + current.getName() + ", click a glowing opponent piece to move it back."
+                ? (botTurn ? "Surprise: " + current.getName() + " (bot) is choosing an opponent's piece to move back."
+                           : "Surprise: " + current.getName() + ", click a glowing opponent piece to move it back.")
                 : notice != null ? notice
-                : game.isAwaitingPiece() ? current.getName() + ": click a glowing piece on the board to move it."
+                : game.isAwaitingPiece()
+                        ? (botTurn ? current.getName() + " (bot) is choosing a piece to move."
+                                   : current.getName() + ": click a glowing piece on the board to move it.")
                 : game.getMessage());
         status.setForeground(highlight ? GOLD : MUTED);
         status.setFont(new Font("SansSerif", highlight ? Font.BOLD : Font.PLAIN, highlight ? 16 : 13));
