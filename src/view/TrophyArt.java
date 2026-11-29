@@ -140,33 +140,6 @@ final class TrophyArt {
 
     private static void drawIcon(Graphics2D g2, Achievement a) {
         switch (a) {
-            case HELLO_WORLD: {                     // </>
-                Path2D left = new Path2D.Float();
-                left.moveTo(-.45, -.55);
-                left.lineTo(-.95, 0);
-                left.lineTo(-.45, .55);
-                g2.draw(left);
-                Path2D right = new Path2D.Float();
-                right.moveTo(.45, -.55);
-                right.lineTo(.95, 0);
-                right.lineTo(.45, .55);
-                g2.draw(right);
-                g2.draw(new Line2D.Float(.18f, -.7f, -.18f, .7f));
-                break;
-            }
-            case INFINITE_LOOP: {                   // infinity sign
-                Path2D loop = new Path2D.Float();
-                for (int i = 0; i <= 64; i++) {
-                    double t = i * Math.PI * 2 / 64;
-                    double d = 1 + Math.sin(t) * Math.sin(t);
-                    float x = (float) (Math.cos(t) / d * 1.0);
-                    float y = (float) (Math.sin(t) * Math.cos(t) / d * 1.25);
-                    if (i == 0) loop.moveTo(x, y);
-                    else loop.lineTo(x, y);
-                }
-                g2.draw(loop);
-                break;
-            }
             case MERGE_CONFLICT: {                  // two branches merging, with a spark
                 Path2D branches = new Path2D.Float();
                 branches.moveTo(-.55, -.55);

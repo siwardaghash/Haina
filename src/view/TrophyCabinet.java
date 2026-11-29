@@ -241,7 +241,7 @@ final class TrophyCabinet {
             g2.setColor(selected ? Theme.TEXT : Theme.alpha(Theme.TEXT, 210));
             g2.drawString(shown, 40, 23);
 
-            // trophies x / 11 and a small bar
+            // trophies x / total and a small bar
             TrophyStore.Collection mine = all.get(name);
             int have = mine == null ? 0 : mine.distinct();
             int total = Achievement.values().length;
