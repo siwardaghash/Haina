@@ -30,7 +30,8 @@ public final class GameHistoryScreen extends NeonScreen {
         setBackground(new Color(14, 25, 55));
         setBorder(BorderFactory.createEmptyBorder(30, 35, 30, 35));
         JLabel heading = Theme.neonHeading("GAME HISTORY", new Color(198, 166, 255), 36f);
-        String[] headers = {"ID", "Difficulty / Mode", "Date / Time", "1st / Winner", "2nd / Winner", "3rd / Opponent", "4th / Opponent", "Duration"};
+        // Short titles that fit at 1000 px; team games add "TEAM A / TEAM B" in the cells themselves.
+        String[] headers = {"#", "Level", "Date / Time", "1st place", "2nd place", "3rd place", "4th place", "Duration"};
         DefaultTableModel model = new DefaultTableModel(headers, 0) {
             @Override public boolean isCellEditable(int r, int c) { return false; }
         };
@@ -77,7 +78,7 @@ public final class GameHistoryScreen extends NeonScreen {
 		table.setFillsViewportHeight(false);		table.setRowHeight(30);
 		table.setAutoCreateRowSorter(true);
 		table.setAutoResizeMode(JTable.AUTO_RESIZE_ALL_COLUMNS);
-        int[] widths = {60, 110, 230, 150, 130, 130, 130, 120};
+        int[] widths = {50, 130, 220, 140, 140, 140, 140, 110};
         for (int i = 0; i < widths.length; i++) {
             table.getColumnModel().getColumn(i).setPreferredWidth(widths[i]);
         }
