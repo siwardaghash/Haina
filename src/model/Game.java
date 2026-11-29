@@ -216,8 +216,16 @@ public final class Game {
         currentRollIsBonus = bonusRollReady;
         bonusRollReady = false;
         rollAvailable = true;
-        stepDie = random.nextInt(6) + 1;
-        extraDie = currentRollIsBonus ? random.nextInt(6) + 1 : difficulty == Difficulty.EASY ? 0 : random.nextInt(difficulty == Difficulty.MEDIUM ? 3 : 6) + 1;
+        stepDie = new StepDieCreator().roll(random);
+		if (currentRollIsBonus) {
+		    extraDie = new UltraBoostDieCreator().roll(random);
+		} else if (difficulty == Difficulty.EASY) {
+		    extraDie = 0;
+		} else if (difficulty == Difficulty.MEDIUM) {
+		    extraDie = new BoostDieCreator().roll(random);
+		} else {
+		    extraDie = new UltraBoostDieCreator().roll(random);
+		}
         steps = difficulty == Difficulty.EASY && !currentRollIsBonus ? stepDie : stepDie * (extraDie - 1);
         if (!currentRollIsBonus) {
             if (stepDie == 6) consecutiveSixes++;
