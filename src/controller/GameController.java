@@ -29,8 +29,13 @@ public final class GameController {
         SysData.get().questionPerformance()
                 .append(finished, gameId);
 
+        // Save individual question answers securely.
+        SysData.get().questionAnswerDetails()
+                .append(finished, gameId);
+
         // Save the trophies earned in the game.
         SysData.get().trophies().append(finished);
+
     });
 
     /** Builds the board for the chosen level and starts a game (FR-6, FR-7). */
@@ -38,8 +43,6 @@ public final class GameController {
 
     /** Starts a game on a given board and loads the question bank for it (FR-39: changes apply from the next game). */
     public GameController(GameConfig config, Board board) {
-        System.out.println("STATS FILE: "
-                + SysData.get().questionPerformanceFile().getAbsolutePath());
         this.config = config;
         this.board = board;
         game = new Game(config, board);
