@@ -7,6 +7,9 @@ import java.nio.file.Path;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import java.nio.file.Files;
+import java.util.List;
+import controller.HistoryRecorder;
 
 class QuestionPerformanceGameSaveTest {
 
@@ -98,4 +101,65 @@ class QuestionPerformanceGameSaveTest {
         assertEquals(1,
                 store.performanceFor(player).correctAnswers());
     }
+
+	@Test
+	void savesEncryptedQuestionDetailsWhenGameEnds() throws Exception {
+	
+	    Fixture f = new Fixture(
+	            Difficulty.EASY,
+	            PlayerColor.RED,
+	            PlayerColor.GREEN);
+	
+	    String player = f.game.getPlayers().get(0).getName();
+	
+	    // Simulate one recorded question answer.
+	    QuestionAnswerDetail answer = new QuestionAnswerDetail(
+	            player,
+	            "Q1",
+	            "Which data structure follows FIFO?",
+	            "easy",
+	            "Queue",
+	            "Queue",
+	            true
+	    );
+	
+	    f.game.getQuestionPerformanceTracker().recordDetail(answer);
+	
+	    // Prepare the game so the next move wins.
+	    for (int i = 0; i < 3; i++) {
+	        f.put(0, i, f.piece(0, i).getFinishProgress());
+	    }
+	
+	    f.put(0, 3, f.piece(0, 3).getFinishProgress() - 2);
+	
+	    Path file = tempDir.resolve("question-answer-details.dat");
+	
+	    QuestionAnswerDetailStore store =
+	            new QuestionAnswerDetailStore(file);
+	
+	    // Register the same observer used by GameController.
+	    HistoryRecorder recorder = new HistoryRecorder(
+	            finished -> store.append(finished, 104));
+	
+	    f.game.addObserver(recorder);
+	
+	    // Finish the game.
+	    f.roll(2);
+	    f.game.move(3);
+	
+	    // Verify completion and automatic saving.
+	    assertTrue(f.game.isGameOver());
+	    assertTrue(recorder.isSaved());
+	    assertNull(recorder.getError());
+	    assertTrue(Files.exists(file));
+	
+	    // Load the encrypted data.
+	    List<QuestionAnswerDetailStore.SavedAnswer> saved =
+	            new QuestionAnswerDetailStore(file).detailsFor(player);
+	
+	    assertEquals(1, saved.size());
+	    assertEquals(104, saved.get(0).gameId());
+	    assertEquals(answer, saved.get(0).detail());
+	}
+
 }
