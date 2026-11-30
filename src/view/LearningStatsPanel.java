@@ -72,8 +72,8 @@ public final class LearningStatsPanel extends JComponent {
         int margin = 4;
         int cardY = 100;
         int cardH = 145;
-        int cardW = (w - 2 * margin - 3 * gap) / 4;
-
+        int cardW = (w - 2 * margin - 2 * gap) / 3;
+        
         drawStatCard(g2, margin, cardY, cardW, cardH,
                 "CORRECT", String.valueOf(correct), GREEN);
 
@@ -85,10 +85,6 @@ public final class LearningStatsPanel extends JComponent {
                 cardW, cardH, "TOTAL ANSWERS",
                 String.valueOf(total), GOLD);
 
-        drawStatCard(g2, margin + 3 * (cardW + gap), cardY,
-                cardW, cardH, "ACCURACY",
-                String.format(Locale.ROOT, "%.1f%%", accuracy),
-                LAVENDER);
 
         // Accuracy section
         int sectionY = 300;
