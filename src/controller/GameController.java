@@ -38,6 +38,8 @@ public final class GameController {
 
     /** Starts a game on a given board and loads the question bank for it (FR-39: changes apply from the next game). */
     public GameController(GameConfig config, Board board) {
+        System.out.println("STATS FILE: "
+                + SysData.get().questionPerformanceFile().getAbsolutePath());
         this.config = config;
         this.board = board;
         game = new Game(config, board);
@@ -49,6 +51,7 @@ public final class GameController {
         }
         bankError = error;
         game.addObserver(recorder);
+  
     }
 
     public GameConfig getConfig() { return config; }

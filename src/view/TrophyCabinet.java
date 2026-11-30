@@ -113,6 +113,8 @@ final class TrophyCabinet {
 		    viewLayout.show(views, "stats");
 		    styleTabButton(trophiesTab, false);
 		    styleTabButton(statsTab, true);
+
+		    statsPanel.restartAccuracyAnimation();
 		});
 
 

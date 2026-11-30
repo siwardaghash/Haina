@@ -4,10 +4,9 @@ package view;
 import java.awt.*;
 import java.awt.geom.RoundRectangle2D;
 import java.util.Locale;
-
 import javax.swing.JComponent;
-
 import model.QuestionPerformance;
+import javax.swing.Timer;
 
 public final class LearningStatsPanel extends JComponent {
 
@@ -21,19 +20,36 @@ public final class LearningStatsPanel extends JComponent {
     private String player;
     private QuestionPerformance performance =
             new QuestionPerformance(0, 0);
+    
+    private static final int ANIMATION_DURATION = 700;
 
+    private long animationStartedAt;
+
+    private final Timer animationTimer = new Timer(16, e -> {
+        if (System.currentTimeMillis() - animationStartedAt >= ANIMATION_DURATION) {
+            ((Timer) e.getSource()).stop();
+        }
+        repaint();
+    });
+    
+    
     public LearningStatsPanel() {
         setOpaque(false);
         setPreferredSize(new Dimension(866, 546));
     }
-
+    
+    public void restartAccuracyAnimation() {
+        animationStartedAt = System.currentTimeMillis();
+        animationTimer.restart();
+        repaint();
+    }
     public void show(String player, QuestionPerformance performance) {
         this.player = player;
         this.performance = performance != null
                 ? performance
                 : new QuestionPerformance(0, 0);
-        repaint();
-    }
+        restartAccuracyAnimation();
+        }
 
     @Override
     protected void paintComponent(Graphics g) {
@@ -66,6 +82,13 @@ public final class LearningStatsPanel extends JComponent {
 
         double accuracy = Math.max(0,
                 Math.min(100, performance.accuracyPercentage()));
+        
+        float progress = Theme.easeOut(Theme.clamp01(
+                (System.currentTimeMillis() - animationStartedAt)
+                        / (float) ANIMATION_DURATION
+        ));
+
+        double animatedAccuracy = accuracy * progress;
 
         // Statistics cards
         int gap = 14;
@@ -94,7 +117,7 @@ public final class LearningStatsPanel extends JComponent {
         g2.drawString("OVERALL ACCURACY", 5, sectionY);
 
         String percentage =
-                String.format(Locale.ROOT, "%.1f%%", accuracy);
+                String.format(Locale.ROOT, "%.1f%%", animatedAccuracy);
 
         g2.setFont(Theme.semibold(17f));
         g2.setColor(LAVENDER);
@@ -110,8 +133,8 @@ public final class LearningStatsPanel extends JComponent {
         g2.setColor(new Color(36, 32, 64));
         g2.fillRoundRect(4, barY, barW, barH, barH, barH);
 
-        int filled = (int) (barW * accuracy / 100.0);
-
+        int filled = (int) (barW * animatedAccuracy / 100.0);
+        
         if (filled > 0) {
             g2.setPaint(new GradientPaint(
                     4, 0, LAVENDER,
