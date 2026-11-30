@@ -7,6 +7,9 @@ import java.util.Locale;
 import javax.swing.JComponent;
 import model.QuestionPerformance;
 import javax.swing.Timer;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.util.function.Consumer;
 
 public final class LearningStatsPanel extends JComponent {
 
@@ -31,12 +34,51 @@ public final class LearningStatsPanel extends JComponent {
         }
         repaint();
     });
-    
-    
-    public LearningStatsPanel() {
-        setOpaque(false);
-        setPreferredSize(new Dimension(866, 546));
-    }
+
+	public enum StatCard {
+	    CORRECT,
+	    INCORRECT,
+	    TOTAL_ANSWERS
+	}
+	
+	private Consumer<StatCard> onCardClick;
+	
+	public void setOnCardClick(Consumer<StatCard> listener) {
+	    this.onCardClick = listener;
+	}
+
+	public LearningStatsPanel() {
+	    setOpaque(false);
+	    setPreferredSize(new Dimension(866, 546));
+	
+	    addMouseListener(new MouseAdapter() {
+	        @Override
+	        public void mouseClicked(MouseEvent e) {
+	            StatCard card = getCardAt(e.getX(), e.getY());
+	
+	            if (card != null && onCardClick != null) {
+	                onCardClick.accept(card);
+	            }
+	        }
+	
+	        @Override
+	        public void mouseExited(MouseEvent e) {
+	            setCursor(Cursor.getDefaultCursor());
+	        }
+	    });
+	
+	    addMouseMotionListener(new MouseAdapter() {
+	        @Override
+	        public void mouseMoved(MouseEvent e) {
+	            StatCard card = getCardAt(e.getX(), e.getY());
+	
+	            setCursor(card != null && onCardClick != null
+	                    ? Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
+	                    : Cursor.getDefaultCursor());
+	        }
+	    });
+	}
+
     
     public void restartAccuracyAnimation() {
         animationStartedAt = System.currentTimeMillis();
@@ -157,6 +199,38 @@ public final class LearningStatsPanel extends JComponent {
 
         g2.dispose();
     }
+
+	private StatCard getCardAt(int mouseX, int mouseY) {
+	
+	    if (player == null) {
+	        return null;
+	    }
+	
+	    int gap = 14;
+	    int margin = 4;
+	    int cardY = 100;
+	    int cardH = 145;
+	    int cardW = (getWidth() - 2 * margin - 2 * gap) / 3;
+	
+	    if (cardW <= 0) {
+	        return null;
+	    }
+	
+	    StatCard[] cards = StatCard.values();
+	
+	    for (int i = 0; i < cards.length; i++) {
+	        int x = margin + i * (cardW + gap);
+	
+	        Rectangle bounds =
+	                new Rectangle(x, cardY, cardW, cardH);
+	
+	        if (bounds.contains(mouseX, mouseY)) {
+	            return cards[i];
+	        }
+	    }
+	
+	    return null;
+	}
 
     private void drawStatCard(
             Graphics2D g2,

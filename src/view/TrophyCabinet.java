@@ -12,6 +12,9 @@ import javax.swing.*;
 import model.Achievement;
 import model.TrophyStore;
 import model.QuestionPerformance;
+import java.io.IOException;
+import model.SysData;
+import model.QuestionAnswerDetailStore;
 
 /**
  * Bonus: the Trophy Cabinet window from the Game History screen. Pick a player to see all
@@ -127,6 +130,41 @@ final class TrophyCabinet {
         list.setFixedCellHeight(PlayerRow.HEIGHT);
         list.setCellRenderer(new PlayerRow(all));
         list.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+		statsPanel.setOnCardClick(cardType -> {
+		
+		    String selectedPlayer = list.getSelectedValue();
+		
+		    if (selectedPlayer == null) {
+		        return;
+		    }
+		
+		    try {
+		        // Load the selected player's encrypted answer history.
+		        List<QuestionAnswerDetailStore.SavedAnswer> answers =
+		                SysData.get()
+		                        .questionAnswerDetails()
+		                        .detailsFor(selectedPlayer);
+
+		        // Open the appropriate question-history dialog.
+		        QuestionHistoryDialog.show(
+		                statsPanel,
+		                selectedPlayer,
+		                cardType,
+		                answers
+		        );
+		
+		    } catch (IOException ex) {
+		
+		        JOptionPane.showMessageDialog(
+		                dialog,
+		                "Could not load question history:\n"
+		                        + ex.getMessage(),
+		                "Question History Error",
+		                JOptionPane.ERROR_MESSAGE
+		        );
+		    }
+		});
+
         list.addListSelectionListener(e -> {
             String name = list.getSelectedValue();
             if (!e.getValueIsAdjusting() && name != null) {
