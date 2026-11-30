@@ -167,23 +167,50 @@ public final class LearningStatsPanel extends JComponent {
                 w - g2.getFontMetrics().stringWidth(percentage) - 5,
                 sectionY);
 
-        // Accuracy progress bar
+
+
+        // Accuracy progress bar - same style as Trophy Cabinet
         int barY = sectionY + 22;
-        int barH = 17;
+        int barH = 14;
         int barW = w - 8;
 
+        // Dark rounded background
         g2.setColor(new Color(36, 32, 64));
         g2.fillRoundRect(4, barY, barW, barH, barH, barH);
 
-        int filled = (int) (barW * animatedAccuracy / 100.0);
-        
+        // Animated progress based on player accuracy
+        int filled = Math.round(
+                (float) (barW * animatedAccuracy / 100.0)
+        );
+
         if (filled > 0) {
+
+            // Same glowing effect as the Trophy Cabinet
+            Theme.glow(
+                    g2,
+                    4 + filled,
+                    barY + barH / 2f,
+                    26,
+                    TrophyArt.LEGENDARY,
+                    70
+            );
+
+            // Same lavender-to-gold gradient
             g2.setPaint(new GradientPaint(
-                    4, 0, LAVENDER,
-                    w, 0, GREEN
+                    4, 0,
+                    TrophyArt.COMMON,
+                    4 + barW, 0,
+                    TrophyArt.LEGENDARY
             ));
+
+            // Rounded animated fill
             g2.fillRoundRect(
-                    4, barY, filled, barH, barH, barH
+                    4,
+                    barY,
+                    Math.min(barW, Math.max(barH, filled)),
+                    barH,
+                    barH,
+                    barH
             );
         }
 
