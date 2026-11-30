@@ -5,3 +5,5 @@ gameID,player,correct,incorrect
 1,siwar,0,0
 2,joelle,1,3
 2,lady,3,1
+3,lady,5,3
+3,siwar,5,0
