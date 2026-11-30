@@ -4,10 +4,12 @@ package view;
 import java.awt.*;
 import java.awt.geom.RoundRectangle2D;
 import java.util.Locale;
-
 import javax.swing.JComponent;
-
 import model.QuestionPerformance;
+import javax.swing.Timer;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.util.function.Consumer;
 
 public final class LearningStatsPanel extends JComponent {
 
@@ -21,19 +23,75 @@ public final class LearningStatsPanel extends JComponent {
     private String player;
     private QuestionPerformance performance =
             new QuestionPerformance(0, 0);
+    
+    private static final int ANIMATION_DURATION = 700;
 
-    public LearningStatsPanel() {
-        setOpaque(false);
-        setPreferredSize(new Dimension(866, 546));
+    private long animationStartedAt;
+
+    private final Timer animationTimer = new Timer(16, e -> {
+        if (System.currentTimeMillis() - animationStartedAt >= ANIMATION_DURATION) {
+            ((Timer) e.getSource()).stop();
+        }
+        repaint();
+    });
+
+	public enum StatCard {
+	    CORRECT,
+	    INCORRECT,
+	    TOTAL_ANSWERS
+	}
+	
+	private Consumer<StatCard> onCardClick;
+	
+	public void setOnCardClick(Consumer<StatCard> listener) {
+	    this.onCardClick = listener;
+	}
+
+	public LearningStatsPanel() {
+	    setOpaque(false);
+	    setPreferredSize(new Dimension(866, 546));
+	
+	    addMouseListener(new MouseAdapter() {
+	        @Override
+	        public void mouseClicked(MouseEvent e) {
+	            StatCard card = getCardAt(e.getX(), e.getY());
+	
+	            if (card != null && onCardClick != null) {
+	                onCardClick.accept(card);
+	            }
+	        }
+	
+	        @Override
+	        public void mouseExited(MouseEvent e) {
+	            setCursor(Cursor.getDefaultCursor());
+	        }
+	    });
+	
+	    addMouseMotionListener(new MouseAdapter() {
+	        @Override
+	        public void mouseMoved(MouseEvent e) {
+	            StatCard card = getCardAt(e.getX(), e.getY());
+	
+	            setCursor(card != null && onCardClick != null
+	                    ? Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
+	                    : Cursor.getDefaultCursor());
+	        }
+	    });
+	}
+
+    
+    public void restartAccuracyAnimation() {
+        animationStartedAt = System.currentTimeMillis();
+        animationTimer.restart();
+        repaint();
     }
-
     public void show(String player, QuestionPerformance performance) {
         this.player = player;
         this.performance = performance != null
                 ? performance
                 : new QuestionPerformance(0, 0);
-        repaint();
-    }
+        restartAccuracyAnimation();
+        }
 
     @Override
     protected void paintComponent(Graphics g) {
@@ -66,14 +124,21 @@ public final class LearningStatsPanel extends JComponent {
 
         double accuracy = Math.max(0,
                 Math.min(100, performance.accuracyPercentage()));
+        
+        float progress = Theme.easeOut(Theme.clamp01(
+                (System.currentTimeMillis() - animationStartedAt)
+                        / (float) ANIMATION_DURATION
+        ));
+
+        double animatedAccuracy = accuracy * progress;
 
         // Statistics cards
         int gap = 14;
         int margin = 4;
         int cardY = 100;
         int cardH = 145;
-        int cardW = (w - 2 * margin - 3 * gap) / 4;
-
+        int cardW = (w - 2 * margin - 2 * gap) / 3;
+        
         drawStatCard(g2, margin, cardY, cardW, cardH,
                 "CORRECT", String.valueOf(correct), GREEN);
 
@@ -85,10 +150,6 @@ public final class LearningStatsPanel extends JComponent {
                 cardW, cardH, "TOTAL ANSWERS",
                 String.valueOf(total), GOLD);
 
-        drawStatCard(g2, margin + 3 * (cardW + gap), cardY,
-                cardW, cardH, "ACCURACY",
-                String.format(Locale.ROOT, "%.1f%%", accuracy),
-                LAVENDER);
 
         // Accuracy section
         int sectionY = 300;
@@ -98,7 +159,7 @@ public final class LearningStatsPanel extends JComponent {
         g2.drawString("OVERALL ACCURACY", 5, sectionY);
 
         String percentage =
-                String.format(Locale.ROOT, "%.1f%%", accuracy);
+                String.format(Locale.ROOT, "%.1f%%", animatedAccuracy);
 
         g2.setFont(Theme.semibold(17f));
         g2.setColor(LAVENDER);
@@ -114,8 +175,8 @@ public final class LearningStatsPanel extends JComponent {
         g2.setColor(new Color(36, 32, 64));
         g2.fillRoundRect(4, barY, barW, barH, barH, barH);
 
-        int filled = (int) (barW * accuracy / 100.0);
-
+        int filled = (int) (barW * animatedAccuracy / 100.0);
+        
         if (filled > 0) {
             g2.setPaint(new GradientPaint(
                     4, 0, LAVENDER,
@@ -138,6 +199,38 @@ public final class LearningStatsPanel extends JComponent {
 
         g2.dispose();
     }
+
+	private StatCard getCardAt(int mouseX, int mouseY) {
+	
+	    if (player == null) {
+	        return null;
+	    }
+	
+	    int gap = 14;
+	    int margin = 4;
+	    int cardY = 100;
+	    int cardH = 145;
+	    int cardW = (getWidth() - 2 * margin - 2 * gap) / 3;
+	
+	    if (cardW <= 0) {
+	        return null;
+	    }
+	
+	    StatCard[] cards = StatCard.values();
+	
+	    for (int i = 0; i < cards.length; i++) {
+	        int x = margin + i * (cardW + gap);
+	
+	        Rectangle bounds =
+	                new Rectangle(x, cardY, cardW, cardH);
+	
+	        if (bounds.contains(mouseX, mouseY)) {
+	            return cards[i];
+	        }
+	    }
+	
+	    return null;
+	}
 
     private void drawStatCard(
             Graphics2D g2,

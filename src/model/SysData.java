@@ -95,6 +95,23 @@ public final class SysData {
     public File questionPerformanceFile() {
         return new File(directory, "question-performance.csv");
     }
+	
+	/**
+	 * Location of the encrypted individual question-answer history.
+	 */
+	public File questionAnswerDetailsFile() {
+	    return new File(directory, "question-answer-details.dat");
+	}
+
+	/**
+	 * Provides access to the encrypted question-answer history.
+	 */
+	public QuestionAnswerDetailStore questionAnswerDetails() {
+	    return new QuestionAnswerDetailStore(
+	            questionAnswerDetailsFile().toPath());
+	}
+
+
     public File questionsFile() { return new File(directory, "questions.dat"); }
     /** The old readable bank; read once, encrypted into questions.dat, then removed. */
     public File legacyQuestionsFile() { return new File(directory, "questions.xml"); }

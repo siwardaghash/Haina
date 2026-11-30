@@ -6,6 +6,5 @@ data/admin.xml
 # Build output of build-jar.sh
 build/
 
-# Local game results and the built JAR (the JAR goes into the submission zip)
-data/history.csv
+# Built JAR (the JAR goes into the submission zip)
 dist/

@@ -1,0 +1,4 @@
+gameID,difficulty,timestamp(DD/MM/YYYY; HH:MM:SS),1st_place_name,2nd_place_name,3rd_place_name,4rd_place_name,game_duration(HH:MM:SS)
+1,easy,14/11/2026; 19:30:16,layan,joelle,lady,siwar,00:16:58
+2,medium,30/11/2026; 00:08:38,joelle,lady,,,00:15:51
+3,medium,30/11/2026; 13:29:12,joelle,siwar,,,00:11:41

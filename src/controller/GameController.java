@@ -29,8 +29,13 @@ public final class GameController {
         SysData.get().questionPerformance()
                 .append(finished, gameId);
 
+        // Save individual question answers securely.
+        SysData.get().questionAnswerDetails()
+                .append(finished, gameId);
+
         // Save the trophies earned in the game.
         SysData.get().trophies().append(finished);
+
     });
 
     /** Builds the board for the chosen level and starts a game (FR-6, FR-7). */
@@ -49,6 +54,7 @@ public final class GameController {
         }
         bankError = error;
         game.addObserver(recorder);
+  
     }
 
     public GameConfig getConfig() { return config; }

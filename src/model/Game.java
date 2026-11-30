@@ -458,6 +458,17 @@ public final class Game {
         boolean correct = question.getCorrect() == chosenIndex;
         questionPerformance.recordAnswer(
                 getCurrentPlayer().getName(), correct);
+		questionPerformance.recordDetail(
+		        new QuestionAnswerDetail(
+		                getCurrentPlayer().getName(),
+		                question.getId(),
+		                question.getText(),
+		                question.getLevel(),
+		                question.getAnswers()[chosenIndex],
+		                question.getAnswers()[question.getCorrect()],
+		                correct
+		        )
+		);
         int distance = "easy".equals(question.getLevel()) ? 1 : "medium".equals(question.getLevel()) ? 2 : 3;
         int direction = correct ? 1 : -1;
         Piece moved = questionPiece;
