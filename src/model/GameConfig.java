@@ -12,7 +12,9 @@ public final class GameConfig {
 
     public static final int MIN_PLAYERS = 2;
     public static final int MAX_PLAYERS = 4;
+    public static final int MAX_BOTS = 3;
     public static final int NAME_MAX_LENGTH = 12;
+    
 
     public static final class PlayerSetup {
         private final String name;
@@ -67,16 +69,34 @@ public final class GameConfig {
         if (players == null || players.size() < MIN_PLAYERS || players.size() > MAX_PLAYERS) {
             throw new IllegalArgumentException("A game needs " + MIN_PLAYERS + "-" + MAX_PLAYERS + " players");
         }
-        Set<String> names = new HashSet<>();
-        Set<PlayerColor> colors = EnumSet.noneOf(PlayerColor.class);
-        for (PlayerSetup p : players) {
-            if (!names.add(p.getName().toLowerCase())) {
-                throw new IllegalArgumentException("Duplicate player name: " + p.getName());
-            }
-            if (!colors.add(p.getColor())) {
-                throw new IllegalArgumentException("Duplicate player colour: " + p.getColor());
-            }
-        }
+
+		Set<String> names = new HashSet<>();
+		Set<PlayerColor> colors = EnumSet.noneOf(PlayerColor.class);
+		
+		int botCount = 0;
+		
+		for (PlayerSetup p : players) {
+		
+		    if (!names.add(p.getName().toLowerCase())) {
+		        throw new IllegalArgumentException(
+		                "Duplicate player name: " + p.getName());
+		    }
+		
+		    if (!colors.add(p.getColor())) {
+		        throw new IllegalArgumentException(
+		                "Duplicate player colour: " + p.getColor());
+		    }
+		
+		    if (p.isBot()) {
+		        botCount++;
+		    }
+		}
+		
+		if (botCount > MAX_BOTS) {
+		    throw new IllegalArgumentException(
+		            "A maximum of 3 bots is allowed per game.");
+		}
+
         this.mode = mode;
         this.difficulty = difficulty;
         this.players = Collections.unmodifiableList(new ArrayList<>(players));

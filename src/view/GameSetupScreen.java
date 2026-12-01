@@ -74,7 +74,6 @@ public class GameSetupScreen extends NeonScreen  {
     }
 
     private static final int GAP = 16;
-    private static final int MAX_BOTS = 3;
     private static final Color[] DIFFICULTY_ACCENTS = {GREEN, YELLOW, RED};
 
     private final Listener listener;
@@ -980,8 +979,7 @@ public String getToolTipText(MouseEvent e) {
 				    if (botPill().contains(e.getPoint())) {
 				
 				        // Prevent selecting a fourth bot.
-				        if (!bot && countBots() >= MAX_BOTS) {
-				            GameDialogs.info(
+				    	if (!bot && countBots() >= GameConfig.MAX_BOTS) {				            GameDialogs.info(
 				                    GameSetupScreen.this,
 				                    new java.awt.Color(255, 205, 92),
 				                    "MAXIMUM BOTS REACHED",
