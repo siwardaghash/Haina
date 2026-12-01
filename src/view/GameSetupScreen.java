@@ -57,6 +57,7 @@ import javax.swing.text.AbstractDocument;
 import javax.swing.text.AttributeSet;
 import javax.swing.text.BadLocationException;
 import javax.swing.text.DocumentFilter;
+import javax.swing.JOptionPane;
 
 import model.Difficulty;
 import model.GameConfig;
@@ -201,22 +202,40 @@ public class GameSetupScreen extends NeonScreen  {
         }
     }
 
-    private void setPlayerCount(int n) {
-        if (gameMode == GameConfig.GameMode.TEAMS_2V2 && n != 4) {
-            // Clicking a 2/3-player tile returns to Classic mode.
-            gameMode = GameConfig.GameMode.CLASSIC;
-            updateModeButton();
-        }
-        int old = playerCount;
-        playerCount = n;
-        for (PlayerCard c : playerCards) {
-            c.syncActive();
-        }
-        refreshStatus();
-        if (n > old) {
-            playerCards[old].field.requestFocusInWindow();
-        }
-    }
+
+	private void setPlayerCount(int n) {
+	    if (gameMode == GameConfig.GameMode.TEAMS_2V2 && n != 4) {
+	        gameMode = GameConfig.GameMode.CLASSIC;
+	        updateModeButton();
+	    }
+	
+	    int old = playerCount;
+	    playerCount = n;
+	
+	    // Prevent reactivated players from exceeding the bot limit.
+	    if (n > old) {
+	        for (int i = n - 1;
+	                i >= old && countBots() > GameConfig.MAX_BOTS;
+	                i--) {
+	
+	            if (playerCards[i].bot) {
+	                playerCards[i].bot = false;
+	                playerCards[i].field.setText("");
+	            }
+	        }
+	    }
+	
+	    for (PlayerCard c : playerCards) {
+	        c.syncActive();
+	    }
+	
+	    refreshStatus();
+	
+	    if (n > old) {
+	        playerCards[old].field.requestFocusInWindow();
+	    }
+	}
+
 
     private void setDifficulty(Difficulty d) {
         difficulty = d;
@@ -609,6 +628,20 @@ public class GameSetupScreen extends NeonScreen  {
         for (int i = 0; i < playerCount; i++) if (playerCards[i].bot) return true;
         return false;
     }
+    
+
+	private int countBots() {
+	    int count = 0;
+	
+	    for (int i = 0; i < playerCount; i++) {
+	        if (playerCards[i].bot) {
+	            count++;
+	        }
+	    }
+	
+	    return count;
+	}
+
 
    
     // ================================================================== 02: difficulty card
@@ -947,28 +980,58 @@ public String getToolTipText(MouseEvent e) {
                     setCursor(Cursor.getPredefinedCursor(hand ? Cursor.HAND_CURSOR : Cursor.DEFAULT_CURSOR));
                 }
 
-                @Override public void mousePressed(MouseEvent e) {
-                    if (!isActive()) {
-                        setPlayerCount(PlayerCard.this.index + 1);   // click an empty slot to add it
-                        return;
-                    }
-                    if (canRemove() && removeButton().contains(e.getPoint())) {   // × removes this player
-                        setPlayerCount(playerCount - 1);
-                        return;
-                    }
-                    if (botPill().contains(e.getPoint())) {   // Human <-> Bot
-                        bot = !bot;
-                        if (bot && field.getText().trim().isEmpty()) field.setText("Bot " + (PlayerCard.this.index + 1));
-                        pop = 1f;
-                        refreshStatus();
-                        repaint();
-                        return;
-                    }
-                    int s = swatchAt(e.getPoint());
-                    if (s >= 0) {
-                        chooseColor(PlayerCard.this.index, PlayerColor.values()[s]);
-                    }
-                }
+
+				@Override
+				public void mousePressed(MouseEvent e) {
+				
+				    if (!isActive()) {
+				        setPlayerCount(PlayerCard.this.index + 1);
+				        return;
+				    }
+				
+				    if (canRemove() && removeButton().contains(e.getPoint())) {
+				        setPlayerCount(playerCount - 1);
+				        return;
+				    }
+				
+				    if (botPill().contains(e.getPoint())) {
+				
+				        // Prevent selecting a fourth bot.
+				    	if (!bot && countBots() >= GameConfig.MAX_BOTS) {				            GameDialogs.info(
+				                    GameSetupScreen.this,
+				                    new java.awt.Color(255, 205, 92),
+				                    "MAXIMUM BOTS REACHED",
+				                    "A maximum of 3 bots is allowed per game.\n"
+				                    + "At least one player must be human.",
+				                    null
+				            );
+				            return;
+				        }
+				
+				        // Switch between Human and Bot.
+				        bot = !bot;
+				
+				        if (bot) {
+				            if (field.getText().trim().isEmpty()) {
+				                field.setText("Bot " + (PlayerCard.this.index + 1));
+				            }
+				        } else {
+				            field.setText("");
+				        }
+				
+				        pop = 1f;
+				        refreshStatus();
+				        repaint();
+				        return;
+				    }
+				
+				    int s = swatchAt(e.getPoint());
+				
+				    if (s >= 0) {
+				        chooseColor(PlayerCard.this.index, PlayerColor.values()[s]);
+				    }
+				}
+
             };
             addMouseListener(mouse);
             addMouseMotionListener(mouse);
