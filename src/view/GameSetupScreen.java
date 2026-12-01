@@ -956,14 +956,24 @@ public String getToolTipText(MouseEvent e) {
                         setPlayerCount(playerCount - 1);
                         return;
                     }
-                    if (botPill().contains(e.getPoint())) {   // Human <-> Bot
-                        bot = !bot;
-                        if (bot && field.getText().trim().isEmpty()) field.setText("Bot " + (PlayerCard.this.index + 1));
-                        pop = 1f;
-                        refreshStatus();
-                        repaint();
-                        return;
-                    }
+
+					if (botPill().contains(e.getPoint())) {   // Human <-> Bot
+					    bot = !bot;
+					
+					    if (bot) {
+					        if (field.getText().trim().isEmpty()) {
+					            field.setText("Bot " + (PlayerCard.this.index + 1));
+					        }
+					    } else {
+					        field.setText("");
+					    }
+					
+					    pop = 1f;
+					    refreshStatus();
+					    repaint();
+					    return;
+					}
+
                     int s = swatchAt(e.getPoint());
                     if (s >= 0) {
                         chooseColor(PlayerCard.this.index, PlayerColor.values()[s]);
