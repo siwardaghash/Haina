@@ -2,3 +2,4 @@ gameID,difficulty,timestamp(DD/MM/YYYY; HH:MM:SS),1st_place_name,2nd_place_name,
 1,easy,30/11/2026; 15:59:23,joelle,lady,siwar,layan,00:20:09
 2,medium,30/11/2026; 16:12:51,joelle,lady,,,00:09:10
 3,hard,30/11/2026; 17:09:02,siwar,lady,,,00:10:59
+4,medium [2v2:B],01/12/2026; 18:27:58,layan,joelle,siwar,lady,00:23:05

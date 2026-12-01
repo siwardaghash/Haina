@@ -25,6 +25,7 @@ public final class Game {
     private final Board board;
     private final Difficulty difficulty;
     private final boolean teamMode;
+    private final GameModeStrategy modeStrategy;
     private int winningTeam = -1;
     private final Random random;
     private final List<Player> players = new ArrayList<>();
@@ -80,6 +81,11 @@ public final class Game {
         this.board = board;
         this.difficulty = config.getDifficulty();
         this.teamMode = config.isTeamMode();
+
+        this.modeStrategy = teamMode
+                ? new TeamModeStrategy()
+                : new ClassicModeStrategy();
+
         this.random = random;
         for (GameConfig.PlayerSetup p : config.getPlayers()) players.add(new Player(p, difficulty));
         Collections.shuffle(players, random);
@@ -88,7 +94,7 @@ public final class Game {
     public int getWinningTeam() { return winningTeam; }
     public int getTeamOf(PlayerColor color) { return GameConfig.teamOf(color); }
     private boolean areTeammates(PlayerColor a, PlayerColor b) {
-        return teamMode && GameConfig.teamOf(a) == GameConfig.teamOf(b);
+        return modeStrategy.areTeammates(a, b);
     }
     public boolean isGameOver() { return gameOver; }
     public long getStartedAtMillis() { return startedAtMillis; }
@@ -146,56 +152,63 @@ public final class Game {
         }
     }
 
-    private void updateFinishingOrder() {
-        if (gameOver) return;
-        for (Player player : players) {
-            if (!finishingOrder.contains(player)) {
-                boolean allFinished = true;
-                for (Piece piece : player.pieces) if (!piece.isFinished()) { allFinished = false; break; }
-                if (allFinished) {
-                    finishingOrder.add(player);
-                    log(player, LogEntry.Kind.WIN, "brought all 4 pieces home (#" + finishingOrder.size() + ")");
-                }
-            }
-        }
-        if (teamMode) {
-            for (int team = 0; team < 2; team++) {
-                final int candidateTeam = team;
-                boolean complete = true;
-                for (Player player : players) {
-                    if (GameConfig.teamOf(player.getColor()) != candidateTeam) continue;
-                    for (Piece piece : player.pieces) {
-                        if (!piece.isFinished()) { complete = false; break; }
-                    }
-                }
-                if (complete) {
-                    winningTeam = team;
-                    gameOver = true;
-                    finishedAtMillis = System.currentTimeMillis();
-                    awaitingPiece = false;
-                    rollAvailable = false;
-                    bonusRollReady = false;
-                    pendingQuestion = null;
-                    awaitingSurpriseTarget = false;
-                    message = "Team " + (team == 0 ? "RED + YELLOW" : "GREEN + BLUE") + " wins!";
-                    return;
-                }
-            }
-            return;
-        }
-        if (finishingOrder.size() == players.size() - 1) {
-            for (Player player : players) if (!finishingOrder.contains(player)) finishingOrder.add(player);
-            gameOver = true;
-            finishedAtMillis = System.currentTimeMillis();
-            awaitingPiece = false;
-            rollAvailable = false;
-            bonusRollReady = false;
-            pendingQuestion = null;
-            awaitingSurpriseTarget = false;
-            message = "Game finished! View the final rankings.";
-        }
-    }
 
+	private void updateFinishingOrder() {
+	    if (gameOver) return;
+	
+	    // Update the finishing order of individual players.
+	    for (Player player : players) {
+	        if (!finishingOrder.contains(player)) {
+	            boolean allFinished = true;
+	
+	            for (Piece piece : player.pieces) {
+	                if (!piece.isFinished()) {
+	                    allFinished = false;
+	                    break;
+	                }
+	            }
+	
+	            if (allFinished) {
+	                finishingOrder.add(player);
+	
+	                log(player, LogEntry.Kind.WIN,
+	                        "brought all 4 pieces home (#"
+	                        + finishingOrder.size() + ")");
+	            }
+	        }
+	    }
+	
+	    // Delegate the victory condition to the selected strategy.
+	    if (!modeStrategy.isGameOver(players, finishingOrder)) {
+	        return;
+	    }
+	
+	    // Determine the winning team, if applicable.
+	    winningTeam = modeStrategy.getWinningTeam(players);
+	
+	    // Complete the individual rankings in Classic Mode.
+	    if (winningTeam == -1) {
+	        for (Player player : players) {
+	            if (!finishingOrder.contains(player)) {
+	                finishingOrder.add(player);
+	            }
+	        }
+	    }
+	
+	    // Common game-ending behaviour.
+	    gameOver = true;
+	    finishedAtMillis = System.currentTimeMillis();
+	    awaitingPiece = false;
+	    rollAvailable = false;
+	    bonusRollReady = false;
+	    pendingQuestion = null;
+	    awaitingSurpriseTarget = false;
+	
+	    // Delegate the victory message to the strategy.
+	    message = modeStrategy.getGameOverMessage(winningTeam);
+	}
+	
+	
     public List<Player> getPlayers() { return Collections.unmodifiableList(players); }
     public Player getCurrentPlayer() { return players.get(current); }
     public QuestionPerformanceTracker getQuestionPerformanceTracker() {
