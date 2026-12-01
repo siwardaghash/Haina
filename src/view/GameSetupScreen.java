@@ -202,22 +202,40 @@ public class GameSetupScreen extends NeonScreen  {
         }
     }
 
-    private void setPlayerCount(int n) {
-        if (gameMode == GameConfig.GameMode.TEAMS_2V2 && n != 4) {
-            // Clicking a 2/3-player tile returns to Classic mode.
-            gameMode = GameConfig.GameMode.CLASSIC;
-            updateModeButton();
-        }
-        int old = playerCount;
-        playerCount = n;
-        for (PlayerCard c : playerCards) {
-            c.syncActive();
-        }
-        refreshStatus();
-        if (n > old) {
-            playerCards[old].field.requestFocusInWindow();
-        }
-    }
+
+	private void setPlayerCount(int n) {
+	    if (gameMode == GameConfig.GameMode.TEAMS_2V2 && n != 4) {
+	        gameMode = GameConfig.GameMode.CLASSIC;
+	        updateModeButton();
+	    }
+	
+	    int old = playerCount;
+	    playerCount = n;
+	
+	    // Prevent reactivated players from exceeding the bot limit.
+	    if (n > old) {
+	        for (int i = n - 1;
+	                i >= old && countBots() > GameConfig.MAX_BOTS;
+	                i--) {
+	
+	            if (playerCards[i].bot) {
+	                playerCards[i].bot = false;
+	                playerCards[i].field.setText("");
+	            }
+	        }
+	    }
+	
+	    for (PlayerCard c : playerCards) {
+	        c.syncActive();
+	    }
+	
+	    refreshStatus();
+	
+	    if (n > old) {
+	        playerCards[old].field.requestFocusInWindow();
+	    }
+	}
+
 
     private void setDifficulty(Difficulty d) {
         difficulty = d;
