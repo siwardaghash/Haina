@@ -28,6 +28,9 @@ public final class GameBoardScreen extends NeonScreen {
     private boolean resultShown; 
     private final Runnable onBackToMenu;
     private final BoardCanvas canvas;
+    private final NeonButton suggestMoveButton = new NeonButton(
+            "Suggest Move", Theme.VIOLET, NeonButton.Glyph.DICE, null);
+    private String suggestedMoveMessage;
     private final JTextPane status;
     private final DiceView dice;
     private final DiceView extraDice;
@@ -275,6 +278,15 @@ public final class GameBoardScreen extends NeonScreen {
         controls.add(tray, c);
         c.insets = new Insets(0, 0, 10, 0);
         controls.add(movementInfo, c);
+        suggestMoveButton.setChevron(false);
+        suggestMoveButton.setFocusable(false);
+        suggestMoveButton.setPreferredSize(new Dimension(230, 52));
+        suggestMoveButton.setEnabled(false);
+        suggestMoveButton.setToolTipText("Get a recommendation for an available move");
+        suggestMoveButton.addActionListener(e -> showSuggestedMove());
+        c.fill = GridBagConstraints.HORIZONTAL;
+        c.insets = new Insets(4, 0, 12, 0);
+        controls.add(suggestMoveButton, c);
         c.fill = GridBagConstraints.BOTH;
         c.weighty = 1;                                   // the message takes the rest of the height
         c.insets = new Insets(4, 0, 0, 0);
@@ -332,6 +344,7 @@ public final class GameBoardScreen extends NeonScreen {
     /** The model decides the result first; the dice only tumble before showing it. */
     private void rollAnimated() {
         if (!canRoll()) return;
+        suggestedMoveMessage = null;
         Game.Player roller = game.getCurrentPlayer();
         rolledOnce.add(roller.getColor());
         boolean allInCastle = true;
@@ -414,6 +427,7 @@ public final class GameBoardScreen extends NeonScreen {
      */
     private void moveAnimated(int index) {
         if (animating || !game.isAwaitingPiece() || !game.canMove(index)) return;
+        suggestedMoveMessage = null;
         actorIsBot = game.getCurrentPlayer().isBot();
         actorName = game.getCurrentPlayer().getName();
         movesMade.merge(game.getCurrentPlayer().getColor(), 1, Integer::sum);
@@ -622,7 +636,36 @@ public final class GameBoardScreen extends NeonScreen {
     }
 
     /** Arrow while the current player is still learning the action, glow afterwards. */
+    private boolean canSuggestMove() {
+        if (animating || game.isGameOver() || controller.isBotTurn()
+                || !game.isAwaitingPiece() || game.isAwaitingSurpriseTarget()
+                || game.getPendingQuestion() != null) return false;
+        int legalMoves = 0;
+        for (int i = 0; i < game.getCurrentPlayer().getPieces().size(); i++) {
+            if (game.canMove(i) && ++legalMoves >= 2) return true;
+        }
+        return false;
+    }
+
+    /** Displays a recommendation without changing the game state. */
+    private void showSuggestedMove() {
+        if (!canSuggestMove()) return;
+        int index = controller.suggestMove();
+        if (index < 0 || index >= game.getCurrentPlayer().getPieces().size()
+                || !game.canMove(index)) {
+            suggestedMoveMessage = "No recommendation is available.";
+        } else {
+            Piece piece = game.getCurrentPlayer().getPieces().get(index);
+            suggestedMoveMessage = "SMART MOVE ASSISTANT\n\nSuggested piece: "
+                    + piece.getNumber() + "\n\nYou can still choose any legal piece.";
+        }
+        refreshPanel();
+    }
+
     private void updateHints() {
+        boolean suggestionReady = canSuggestMove();
+        suggestMoveButton.setEnabled(suggestionReady);
+        if (!suggestionReady) suggestedMoveMessage = null;
         PlayerColor current = game.getCurrentPlayer().getColor();
         boolean rollReady = canRoll();
         dice.setReady(rollReady);
@@ -789,7 +832,9 @@ public final class GameBoardScreen extends NeonScreen {
         playerTag.repaint();
         boolean highlight = notice != null || game.isAwaitingPiece() || game.isAwaitingSurpriseTarget();
         boolean botTurn = current.isBot();
-        status.setText(game.isAwaitingSurpriseTarget()
+        if (!canSuggestMove()) suggestedMoveMessage = null;
+        status.setText(suggestedMoveMessage != null ? suggestedMoveMessage
+                : game.isAwaitingSurpriseTarget()
                 ? (botTurn ? "Surprise: " + current.getName() + " (bot) is choosing an opponent's piece to move back."
                            : "Surprise: " + current.getName() + ", click a glowing opponent piece to move it back.")
                 : notice != null ? notice
