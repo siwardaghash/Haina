@@ -11,6 +11,7 @@ import javax.swing.WindowConstants;
 
 import model.GameConfig;
 import view.AdminScreen;
+import view.DiceCustomizationScreen;
 import view.GameBoardScreen;
 import view.GameHistoryScreen;
 import view.GameSetupScreen;
@@ -108,6 +109,11 @@ public final class AppController {
                         new AdminController(),
                         AppController.this::showOpening
                 ));
+            }
+
+            @Override
+            public void onDiceCustomization() {
+                show(new DiceCustomizationScreen(AppController.this::showOpening));
             }
 
             @Override

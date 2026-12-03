@@ -39,6 +39,11 @@ final class DiceView extends JComponent {
         repaint();
     }
 
+    void setPreviewStyle(DiceStyle style) {
+        this.previewStyle = style;
+        repaint();
+    }
+
     void setTint(Color tint) {
         this.tint = tint;
         this.fixedTint = true;
