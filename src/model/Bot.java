@@ -51,6 +51,35 @@ public final class Bot {
         return score;
     }
 
+    /** Explains the positive factors used by the existing move-scoring heuristic. */
+    public String explainPiece(Game game, int index) {
+        if (game == null || game.isGameOver() || !game.isAwaitingPiece()
+                || game.getPendingQuestion() != null || game.isAwaitingSurpriseTarget()
+                || !game.canMove(index)) return "No legal move is available.";
+        Game.Player me = game.getCurrentPlayer();
+        Piece piece = me.getPieces().get(index);
+        int landing = game.getPreviewLandingProgress(index);
+        if (landing >= piece.getFinishProgress()) return "This move reaches Finish Home!";
+        if (landing >= piece.getCommonLength())
+            return piece.isOnCommonPath() ? "Enter your home path, where opponents cannot capture you."
+                    : "Advance safely along your home path.";
+        int ring = piece.ringAt(landing), square = piece.indexAt(landing);
+        boolean safe = game.isSafeSquare(ring, square);
+        boolean danger = !safe && threatened(game, me, ring, square);
+        java.util.List<String> reasons = new java.util.ArrayList<>();
+        if (!safe && opponentsOn(game, me, ring, square) > 0)
+            reasons.add("Capture an opponent on the landing square.");
+        if (piece.isInCastle()) reasons.add("Bring another pawn out of the castle.");
+        if (piece.isOnCommonPath() && !game.isSafeSquare(piece.getRing(), piece.getBoardIndex())
+                && threatened(game, me, piece.getRing(), piece.getBoardIndex()))
+            reasons.add(danger ? "Leave your current threatened square." : "Move away from a nearby opponent.");
+        if (safe) reasons.add("Land on a protected square.");
+        if (ownOn(game, me, ring, square) > 0) reasons.add("Join your own pawn to form a Double Block.");
+        if (reasons.isEmpty()) reasons.add("Advance a pawn based on its progress and nearby opponents.");
+        if (danger) reasons.add("Caution: a nearby opponent may threaten this landing.");
+        return String.join(" ", reasons);
+    }
+
     /** Opponent pieces (not teammates) standing on that square. */
     private int opponentsOn(Game game, Game.Player me, int ring, int index) {
         int n = 0;

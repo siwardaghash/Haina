@@ -3,6 +3,7 @@ package controller;
 import java.util.Random;
 import model.Board;
 import model.Bot;
+import model.MoveAdvisor;
 import model.Game;
 import model.GameConfig;
 import model.QuestionBank;
@@ -18,6 +19,7 @@ public final class GameController {
     private final Game game;
     private final String bankError;
     private final Bot bot = new Bot(new Random());
+    private final MoveAdvisor moveAdvisor = new MoveAdvisor();
     /** Observer of the game: saves the result to the history as soon as the game ends. */
     private final HistoryRecorder recorder = new HistoryRecorder(finished -> {
 
@@ -85,6 +87,13 @@ public final class GameController {
 
     /** Bonus: the piece the bot moves after its roll (-1 when none can move). */
     public int botChoosePiece() { return bot.choosePiece(game); }
+
+    public int suggestMove() { return moveAdvisor.suggestPiece(game); }
+
+    /** Read-only explanation of the suggested legal move. */
+    public String explainSuggestedMove(int index) {
+        return bot.explainPiece(game, index);
+    }
 
     /** Bonus: the answer the bot gives to the pending question. */
     public int botChooseAnswer() { return bot.chooseAnswer(game.getPendingQuestion()); }

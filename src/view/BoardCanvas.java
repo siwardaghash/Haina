@@ -22,6 +22,22 @@ final class BoardCanvas extends JPanel {
     private static final int[][] PATH = makePath();
 
     private int hoveredPieceIndex = -1;
+    private Piece suggestedPiece;
+    private static final Color HINT_GOLD = new Color(255, 199, 92);
+
+    void setSuggestedPiece(int index) {
+        suggestedPiece = index >= 0 && index < game.getCurrentPlayer().getPieces().size()
+                ? game.getCurrentPlayer().getPieces().get(index) : null;
+        repaint();
+    }
+
+    private boolean hasSuggestedPiece() {
+        return suggestedPiece != null && hopPiece == null && !game.isGameOver()
+                && game.isAwaitingPiece() && !game.isAwaitingSurpriseTarget()
+                && game.getPendingQuestion() == null && !game.getCurrentPlayer().isBot()
+                && game.getCurrentPlayer().getPieces().contains(suggestedPiece)
+                && game.canMove(suggestedPiece.getNumber() - 1);
+    }
     
     private Piece hopPiece;
     private int hopProgress;
@@ -227,23 +243,26 @@ final class BoardCanvas extends JPanel {
     private void drawPin(Graphics2D g, int cx, int cy, int size, Color color, int clickIndex, double lift) {
         int h = size, w = (int) (size * .78);
         boolean glow = clickIndex >= 0;
+        boolean recommended = glow && hasSuggestedPiece()
+                && clickIndex == suggestedPiece.getNumber() - 1;
         if (glow) lift += Math.abs(Math.sin(pulse)) * size * .22; // movable pieces bob up and down
         int baseY = cy + h / 2 - (int) lift;
         if (glow) {
             int r = (int) (size * (.68 + .1 * Math.sin(pulse)));
-            g.setColor(new Color(255, 255, 255, 90));
+            g.setColor(recommended ? new Color(255, 199, 92, 110) : new Color(255, 255, 255, 90));
             g.fillOval(cx - r, cy + h / 2 - r / 2, 2 * r, r);
-            g.setColor(new Color(255, 255, 255, 230));
+            g.setColor(recommended ? HINT_GOLD : new Color(255, 255, 255, 230));
             g.setStroke(new BasicStroke(Math.max(2.5f, size / 7f)));
             g.drawOval(cx - r, cy + h / 2 - r / 2, 2 * r, r);
             int pad = Math.max(4, size / 5);
             hitBoxes.add(new Rectangle(cx - w / 2 - pad, baseY - h - pad, w + 2 * pad, h + 2 * pad));
             hitIndexes.add(clickIndex);
-            if (pointAtPieces) drawDownArrow(g, cx, (int) (baseY - h - size * .25 - Math.abs(Math.sin(pulse)) * size * .3), size, color);
+            if (pointAtPieces && !recommended) drawDownArrow(g, cx, (int) (baseY - h - size * .25 - Math.abs(Math.sin(pulse)) * size * .3), size, color);
         }
         g.setColor(new Color(0, 0, 0, 70));
         g.fillOval(cx - w / 2, cy + h / 2 - h / 10, w, h / 5);
         drawCharacter(g, cx, baseY, (int) (size * .9), h, color);
+        if (recommended) drawSuggestedBadge(g, cx, baseY - h, size);
     }
 
     /**
@@ -442,11 +461,50 @@ final class BoardCanvas extends JPanel {
             }
         }
         drawPieces(g, left, top, cell);
-        drawHoverPreview(g, left, top, cell);
+        if (hasSuggestedPiece()) drawSuggestedDestination(g, left, top, cell);
+        else drawHoverPreview(g, left, top, cell);
         drawBubbles(g, left, top, cell);
         g.dispose();
     }
     
+    private void drawSuggestedBadge(Graphics2D g, int cx, int top, int size) {
+        Graphics2D badge = (Graphics2D) g.create();
+        badge.setFont(new Font("SansSerif", Font.BOLD, Math.max(9, Math.min(12, size / 3))));
+        FontMetrics fm = badge.getFontMetrics();
+        String label = "BEST MOVE";
+        int w = fm.stringWidth(label) + 12, h = fm.getHeight() + 4;
+        int x = Math.max(2, Math.min(getWidth() - w - 2, cx - w / 2));
+        int y = top - h - 4;
+        if (y < 2) y = top + size + 4;
+        badge.setColor(new Color(24, 20, 40));
+        badge.fillRoundRect(x, y, w, h, 8, 8);
+        badge.setColor(HINT_GOLD);
+        badge.setStroke(new BasicStroke(1.5f));
+        badge.drawRoundRect(x, y, w, h, 8, 8);
+        badge.drawString(label, x + 6, y + 2 + fm.getAscent());
+        badge.dispose();
+    }
+
+    private void drawSuggestedDestination(Graphics2D g, int left, int top, int cell) {
+        if (!hasSuggestedPiece()) return;
+        int landing = game.getPreviewLandingProgress(suggestedPiece.getNumber() - 1);
+        if (landing < 0) return;
+        double[] center = squareCenter(suggestedPiece, landing, left, top, cell);
+        int x = (int) center[0], y = (int) center[1];
+        int r = Math.max(5, cell / 2 - 2);
+        if (landing >= suggestedPiece.getFinishProgress()) r = Math.max(5, cell / 4);
+        Graphics2D hint = (Graphics2D) g.create();
+        hint.setColor(new Color(255, 199, 92, 85));
+        hint.fillRoundRect(x-r, y-r, 2*r, 2*r, 8, 8);
+        hint.setColor(new Color(75, 45, 12));
+        hint.setStroke(new BasicStroke(5f));
+        hint.drawRoundRect(x-r, y-r, 2*r, 2*r, 8, 8);
+        hint.setColor(HINT_GOLD);
+        hint.setStroke(new BasicStroke(3f));
+        hint.drawRoundRect(x-r, y-r, 2*r, 2*r, 8, 8);
+        hint.dispose();
+    }
+
     private void drawHoverPreview(Graphics2D g, int left, int top, int cell) {
         if (hoveredPieceIndex < 0 || !game.isAwaitingPiece()
                 || hopPiece != null) {
