@@ -3,11 +3,12 @@ package controller;
 import java.util.Random;
 import model.Board;
 import model.Bot;
+import model.MoveAdvisor;
 import model.Game;
 import model.GameConfig;
 import model.QuestionBank;
 import model.SysData;
-import model.MoveAdvisor;
+
 /**
  * Controller of one game (MVC): the board screen sends every player action here,
  * and this class applies it to the model. The screen only reads the model to draw it.
@@ -86,10 +87,12 @@ public final class GameController {
 
     /** Bonus: the piece the bot moves after its roll (-1 when none can move). */
     public int botChoosePiece() { return bot.choosePiece(game); }
-    
-    /** Bonus: recommends a legal move for a human player. */
-    public int suggestMove() {
-        return moveAdvisor.suggestPiece(game);
+
+    public int suggestMove() { return moveAdvisor.suggestPiece(game); }
+
+    /** Read-only explanation of the suggested legal move. */
+    public String explainSuggestedMove(int index) {
+        return bot.explainPiece(game, index);
     }
 
     /** Bonus: the answer the bot gives to the pending question. */

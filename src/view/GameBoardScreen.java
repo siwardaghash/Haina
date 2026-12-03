@@ -661,7 +661,8 @@ public final class GameBoardScreen extends NeonScreen {
             Piece piece = game.getCurrentPlayer().getPieces().get(index);
             canvas.setSuggestedPiece(index);
             suggestedMoveMessage = "SMART MOVE ASSISTANT\n\nSuggested piece: "
-                    + piece.getNumber() + "\nLook for the golden BEST MOVE marker.\n\nYou can still choose any legal piece.";
+                    + piece.getNumber() + "\n\n" + controller.explainSuggestedMove(index)
+                    + "\n\nYou can still choose any legal piece.";
         }
         refreshPanel();
     }
