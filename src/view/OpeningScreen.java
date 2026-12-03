@@ -61,6 +61,7 @@ public class OpeningScreen extends NeonScreen {
         void onHowToPlay();
         void onGameHistory();
         void onQuestionWizard();   // restricted (admin) area - the controller will ask for credentials
+        default void onDiceCustomization() { }
         void onExit();
     }
 
@@ -94,7 +95,9 @@ public class OpeningScreen extends NeonScreen {
         NeonButton historyBtn = new NeonButton("Game History", BLUE, NeonButton.Glyph.HISTORY, null);
         NeonButton wizardBtn = new NeonButton("Question Wizard", YELLOW, NeonButton.Glyph.LOCK, "ADMIN");
         exitBtn = new NeonButton("Exit", RED, NeonButton.Glyph.POWER, null);
-        buttons = new NeonButton[] {startBtn, howToPlayBtn, historyBtn, wizardBtn, exitBtn};
+        NeonButton customizeBtn = new NeonButton("Customize Dice", Theme.VIOLET, NeonButton.Glyph.DICE, null);
+        buttons = new NeonButton[] {startBtn, howToPlayBtn, historyBtn, customizeBtn, wizardBtn, exitBtn};
+        customizeBtn.addActionListener(e -> { if (listener != null) listener.onDiceCustomization(); });
 
         startBtn.addActionListener(e -> { if (listener != null) listener.onStartGame(); });
         howToPlayBtn.addActionListener(e -> {
@@ -153,7 +156,7 @@ public class OpeningScreen extends NeonScreen {
         int w = getWidth();
         int h = getHeight();
         int bw = 380;
-        int bh = 76;                       // visual height 56 + 10px glow padding on each side
+        int bh = Math.min(76, Math.max(40, (h - 48 - (int)(h * .50f)) / buttons.length));                       // visual height 56 + 10px glow padding on each side
         int x = (w - bw) / 2;
         int y = (int) (h * 0.50f);
         for (int i = 0; i < buttons.length; i++) {

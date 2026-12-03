@@ -9,6 +9,8 @@ final class DiceView extends JComponent {
     private int value = 1;
     private double angle;
     private Color tint = new Color(250, 251, 255);
+    private boolean fixedTint;
+    private DiceStyle previewStyle;
     private boolean ready;
     double pulse;
 
@@ -37,8 +39,14 @@ final class DiceView extends JComponent {
         repaint();
     }
 
+    void setPreviewStyle(DiceStyle style) {
+        this.previewStyle = style;
+        repaint();
+    }
+
     void setTint(Color tint) {
         this.tint = tint;
+        this.fixedTint = true;
         repaint();
     }
 
@@ -51,7 +59,10 @@ final class DiceView extends JComponent {
             RenderingHints.VALUE_ANTIALIAS_ON
         );
 
+        DiceStyle style = previewStyle != null ? previewStyle : DiceAppearance.getStyle();
+        boolean custom = !fixedTint && style != DiceStyle.CLASSIC;
         int size = Math.min(getWidth(), getHeight()) - 14;
+        if (size <= 0) { g2.dispose(); return; }
         int x = (getWidth() - size) / 2;
         int y = (getHeight() - size) / 2;
         if (ready) {
@@ -67,15 +78,15 @@ final class DiceView extends JComponent {
         g2.fillRoundRect(x + 3, y + 4, size, size, 18, 18);
 
         // Dice body
-        g2.setColor(tint);
+        g2.setColor(custom ? style.body : tint);
         g2.fillRoundRect(x, y, size, size, 18, 18);
 
         // Subtle border
-        g2.setColor(new Color(210, 220, 240));
+        g2.setColor(custom ? style.border : new Color(210, 220, 240));
         g2.drawRoundRect(x, y, size, size, 18, 18);
 
         // Dice dots
-        g2.setColor(new Color(32, 45, 75));
+        g2.setColor(custom ? style.pips : new Color(32, 45, 75));
 
         int left = x + size / 4;
         int center = x + size / 2;
