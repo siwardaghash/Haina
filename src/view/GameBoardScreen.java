@@ -345,6 +345,7 @@ public final class GameBoardScreen extends NeonScreen {
     private void rollAnimated() {
         if (!canRoll()) return;
         suggestedMoveMessage = null;
+        canvas.setSuggestedPiece(-1);
         Game.Player roller = game.getCurrentPlayer();
         rolledOnce.add(roller.getColor());
         boolean allInCastle = true;
@@ -428,6 +429,7 @@ public final class GameBoardScreen extends NeonScreen {
     private void moveAnimated(int index) {
         if (animating || !game.isAwaitingPiece() || !game.canMove(index)) return;
         suggestedMoveMessage = null;
+        canvas.setSuggestedPiece(-1);
         actorIsBot = game.getCurrentPlayer().isBot();
         actorName = game.getCurrentPlayer().getName();
         movesMade.merge(game.getCurrentPlayer().getColor(), 1, Integer::sum);
@@ -653,11 +655,13 @@ public final class GameBoardScreen extends NeonScreen {
         int index = controller.suggestMove();
         if (index < 0 || index >= game.getCurrentPlayer().getPieces().size()
                 || !game.canMove(index)) {
+            canvas.setSuggestedPiece(-1);
             suggestedMoveMessage = "No recommendation is available.";
         } else {
             Piece piece = game.getCurrentPlayer().getPieces().get(index);
+            canvas.setSuggestedPiece(index);
             suggestedMoveMessage = "SMART MOVE ASSISTANT\n\nSuggested piece: "
-                    + piece.getNumber() + "\n\nYou can still choose any legal piece.";
+                    + piece.getNumber() + "\nLook for the golden BEST MOVE marker.\n\nYou can still choose any legal piece.";
         }
         refreshPanel();
     }
@@ -665,7 +669,10 @@ public final class GameBoardScreen extends NeonScreen {
     private void updateHints() {
         boolean suggestionReady = canSuggestMove();
         suggestMoveButton.setEnabled(suggestionReady);
-        if (!suggestionReady) suggestedMoveMessage = null;
+        if (!suggestionReady) {
+            suggestedMoveMessage = null;
+            canvas.setSuggestedPiece(-1);
+        }
         PlayerColor current = game.getCurrentPlayer().getColor();
         boolean rollReady = canRoll();
         dice.setReady(rollReady);
