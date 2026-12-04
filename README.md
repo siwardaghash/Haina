@@ -46,40 +46,23 @@ The application uses a `data` directory for game history, questions, achievement
 
 ## BONUS FEATURES
 
-### Smart Move Assistant
+In addition to the required Ludo functionality, Team HAINA implemented several optional features to enhance gameplay, personalization, and user experience.
 
-An optional, heuristic-based gameplay assistant helps human players choose a strategic legal move without making the move for them.
+### Additional Game Modes
+- **Bot Mode:** Play against computer-controlled opponents that automatically roll dice, select moves, answer questions, and handle surprise events.
+- **2 vs 2 Team Mode:** Cooperative gameplay with team-specific rules, shared victory conditions, and a dedicated team victory screen.
 
-1. Roll the dice and wait until the game requests a pawn selection.
-2. Click **Suggest Move** when multiple legal moves are available.
-3. Look for the golden pawn highlight, **BEST MOVE** badge, and highlighted predicted landing position.
-4. Read the strategic explanation and select the recommended pawn or any other legal pawn.
+### Player Progress and Achievements
+- **Trophy Cabinet:** Nine unlockable achievements across four rarity levels, with progress tracking and earned dates.
+- **Learning Statistics:** Lifetime answer statistics, animated accuracy tracking, and encrypted question history with clickable answer-review dialogs.
 
-- Reuses the existing bot decision-making algorithm through `MoveAdvisor` and `GameController`.
-- Explains relevant considerations such as castle exits, captures, protected squares, home-path progression, and potential risks.
-- Clears recommendations after player actions and disables assistance during bot turns, animations, questions, and surprise-target selection.
-- Supports Classic Mode, 2 vs 2 Team Mode, and all three difficulty levels.
-- Does not alter the game state or legal-move rules when a recommendation is requested.
+### Gameplay Assistance
+- **Smart Move Assistant:** Provides strategic move recommendations with visual highlights and explanations without changing the game state.
+- **Automatic Movement and Move Preview:** Automatically moves a piece when only one legal move exists and previews destinations when hovering over pieces.
 
-The recommendation is heuristic, not a guarantee of an optimal move.
-
-### Dice Customization
-
-Select **Customize Dice** from the main menu to personalize the appearance of the STEP die.
-
-| Style | Appearance |
-| --- | --- |
-| Classic | Light, traditional design (default) |
-| Neon | Purple neon theme |
-| Royal Gold | Dark gold theme |
-| Galaxy | Blue and violet theme |
-| Emerald | Green theme |
-| Rose | Pink theme |
-
-- Select a style and use **Animate Preview** to preview the dice animation.
-- Click **Apply Style** to save the selection, or **Reset to Default** and apply to restore Classic.
-- Preferences are stored locally through Java Preferences and retained between sessions when saving succeeds.
-- BOOST and ULTRA dice retain their distinct appearances. Pawn designs, dice probabilities, movement calculations, and gameplay rules remain unchanged.
+### Personalization and Visual Enhancements
+- **Dice Customization:** Six selectable STEP dice appearances, animated previews, and locally saved preferences.
+- **Enhanced Interface:** Interactive How to Play guide, scoreboard podium, animated victory screens, sound controls, keyboard shortcuts, and consistent neon effects.
 
 ## DATA FILES
 
