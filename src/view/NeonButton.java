@@ -40,8 +40,7 @@ public class NeonButton extends JButton {
 
     private static final long serialVersionUID = 1L;
 
-    public enum Glyph { PLAY, HISTORY, LOCK, POWER, SOUND, BACK, DICE, PLUS, EDIT, TRASH, TROPHY }
-    public static final int PAD = 10;
+    public enum Glyph { PLAY, HISTORY, LOCK, POWER, SOUND, BACK, DICE, BOOK, PLUS, EDIT, TRASH, TROPHY }    public static final int PAD = 10;
 
     private final Color accent;
     private final Glyph glyph;
@@ -255,6 +254,52 @@ public class NeonButton extends JButton {
                 g.fill(new Ellipse2D.Float(cx - s * 0.27f - pr, cy - s * 0.27f - pr, pr * 2, pr * 2));
                 g.fill(new Ellipse2D.Float(cx - pr, cy - pr, pr * 2, pr * 2));
                 g.fill(new Ellipse2D.Float(cx + s * 0.27f - pr, cy + s * 0.27f - pr, pr * 2, pr * 2));
+                break;
+            }
+            case BOOK: {
+                Path2D leftPage = new Path2D.Float();
+                leftPage.moveTo(cx, cy - s * 0.48f);
+                leftPage.quadTo(cx - s * 0.38f, cy - s * 0.62f,
+                                cx - s * 0.62f, cy - s * 0.35f);
+                leftPage.lineTo(cx - s * 0.62f, cy + s * 0.38f);
+                leftPage.quadTo(cx - s * 0.30f, cy + s * 0.25f,
+                                cx, cy + s * 0.48f);
+                leftPage.closePath();
+
+                Path2D rightPage = new Path2D.Float();
+                rightPage.moveTo(cx, cy - s * 0.48f);
+                rightPage.quadTo(cx + s * 0.38f, cy - s * 0.62f,
+                                 cx + s * 0.62f, cy - s * 0.35f);
+                rightPage.lineTo(cx + s * 0.62f, cy + s * 0.38f);
+                rightPage.quadTo(cx + s * 0.30f, cy + s * 0.25f,
+                                 cx, cy + s * 0.48f);
+                rightPage.closePath();
+
+                g.draw(leftPage);
+                g.draw(rightPage);
+
+                // Center spine
+                g.draw(new Line2D.Float(
+                    cx, cy - s * 0.48f,
+                    cx, cy + s * 0.48f));
+
+                // Text lines on both pages
+                g.draw(new Line2D.Float(
+                    cx - s * 0.43f, cy - s * 0.10f,
+                    cx - s * 0.13f, cy - s * 0.06f));
+
+                g.draw(new Line2D.Float(
+                    cx - s * 0.43f, cy + s * 0.10f,
+                    cx - s * 0.13f, cy + s * 0.14f));
+
+                g.draw(new Line2D.Float(
+                    cx + s * 0.13f, cy - s * 0.06f,
+                    cx + s * 0.43f, cy - s * 0.10f));
+
+                g.draw(new Line2D.Float(
+                    cx + s * 0.13f, cy + s * 0.14f,
+                    cx + s * 0.43f, cy + s * 0.10f));
+
                 break;
             }
             case TROPHY: {          // bonus: a trophy cup with handles

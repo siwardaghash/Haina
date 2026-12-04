@@ -91,8 +91,7 @@ public class OpeningScreen extends NeonScreen {
         }
 
         startBtn = new NeonButton("Start Game", GREEN, NeonButton.Glyph.PLAY, null);
-        NeonButton howToPlayBtn = new NeonButton("How to Play", new Color(174, 139, 245), NeonButton.Glyph.DICE, null);
-        NeonButton historyBtn = new NeonButton("Game History", BLUE, NeonButton.Glyph.HISTORY, null);
+        NeonButton howToPlayBtn = new NeonButton("How to Play", new Color(174, 139, 245), NeonButton.Glyph.BOOK, null);        NeonButton historyBtn = new NeonButton("Game History", BLUE, NeonButton.Glyph.HISTORY, null);
         NeonButton wizardBtn = new NeonButton("Question Wizard", YELLOW, NeonButton.Glyph.LOCK, "ADMIN");
         exitBtn = new NeonButton("Exit", RED, NeonButton.Glyph.POWER, null);
         NeonButton customizeBtn = new NeonButton("Customize Dice", Theme.VIOLET, NeonButton.Glyph.DICE, null);
