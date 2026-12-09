@@ -195,12 +195,14 @@ public class GameSetupScreen extends NeonScreen  {
         refreshStatus();
         repaint();
     }
+	    
 
     private void updateModeButton() {
         for (ModeTile tile : modeTiles) {
             if (tile != null) tile.repaint();
         }
     }
+
 
 
 	private void setPlayerCount(int n) {
@@ -212,16 +214,17 @@ public class GameSetupScreen extends NeonScreen  {
 	    int old = playerCount;
 	    playerCount = n;
 	
-	    // Prevent reactivated players from exceeding the bot limit.
-	    if (n > old) {
-	        for (int i = n - 1;
-	                i >= old && countBots() > GameConfig.MAX_BOTS;
-	                i--) {
+	    // Ensure at least one active player is human.
+	    int maxBots = playerCount - 1;
 	
-	            if (playerCards[i].bot) {
-	                playerCards[i].bot = false;
-	                playerCards[i].field.setText("");
-	            }
+	    for (int i = playerCount - 1;
+	         i >= 0 && countBots() > maxBots;
+	         i--) {
+	
+	        if (playerCards[i].bot) {
+	            playerCards[i].bot = false;
+	            playerCards[i].field.setText("");
+	            playerCards[i].pop = 1f;
 	        }
 	    }
 	
@@ -230,6 +233,7 @@ public class GameSetupScreen extends NeonScreen  {
 	    }
 	
 	    refreshStatus();
+	    repaint();
 	
 	    if (n > old) {
 	        playerCards[old].field.requestFocusInWindow();
@@ -996,18 +1000,25 @@ public String getToolTipText(MouseEvent e) {
 				
 				    if (botPill().contains(e.getPoint())) {
 				
-				        // Prevent selecting a fourth bot.
-				    	if (!bot && countBots() >= GameConfig.MAX_BOTS) {				            GameDialogs.info(
-				                    GameSetupScreen.this,
-				                    new java.awt.Color(255, 205, 92),
-				                    "MAXIMUM BOTS REACHED",
-				                    "A maximum of 3 bots is allowed per game.\n"
+
+				        // Always require at least one human player.
+				        int maxBots = playerCount - 1;
+
+				        if (!bot && countBots() >= maxBots) {
+				            GameDialogs.info(
+				                GameSetupScreen.this,
+				                new java.awt.Color(255, 205, 92),
+				                "MAXIMUM BOTS REACHED",
+				                "A maximum of " + maxBots
+				                    + (maxBots == 1 ? " bot" : " bots")
+				                    + " is allowed for " + playerCount
+				                    + " players.\n"
 				                    + "At least one player must be human.",
-				                    null
+				                null
 				            );
 				            return;
 				        }
-				
+
 				        // Switch between Human and Bot.
 				        bot = !bot;
 				

@@ -162,5 +162,38 @@ class GameConfigTest {
         assertFalse(config.getPlayers().get(3).isBot());
     }
 
+    @Test
+    @DisplayName("Two-player game: two bots are rejected")
+    void twoPlayersWithTwoBotsRejected() {
+        assertThrows(
+            IllegalArgumentException.class,
+            () -> new GameConfig(
+                Difficulty.EASY,
+                Arrays.asList(
+                    new GameConfig.PlayerSetup(
+                        "Bot 1", PlayerColor.RED, true),
+                    new GameConfig.PlayerSetup(
+                        "Bot 2", PlayerColor.GREEN, true)
+                )));
+    }
+
+    @Test
+    @DisplayName("Three-player game: three bots are rejected")
+    void threePlayersWithThreeBotsRejected() {
+        assertThrows(
+            IllegalArgumentException.class,
+            () -> new GameConfig(
+                Difficulty.EASY,
+                Arrays.asList(
+                    new GameConfig.PlayerSetup(
+                        "Bot 1", PlayerColor.RED, true),
+                    new GameConfig.PlayerSetup(
+                        "Bot 2", PlayerColor.GREEN, true),
+                    new GameConfig.PlayerSetup(
+                        "Bot 3", PlayerColor.YELLOW, true)
+                )));
+    }
+
+
 
 }

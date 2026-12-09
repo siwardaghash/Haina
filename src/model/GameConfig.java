@@ -92,9 +92,12 @@ public final class GameConfig {
 		    }
 		}
 		
-		if (botCount > MAX_BOTS) {
+		int maxBots = players.size() - 1;
+
+		if (botCount > maxBots) {
 		    throw new IllegalArgumentException(
-		            "A maximum of 3 bots is allowed per game.");
+		        "A maximum of " + maxBots +
+		        " bots is allowed per game.");
 		}
 
         this.mode = mode;
