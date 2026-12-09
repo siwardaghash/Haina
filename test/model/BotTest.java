@@ -46,22 +46,55 @@ class BotTest {
         }
     }
 
-    @Test @DisplayName("Bots never choose an illegal move; full bot games finish (Easy, Medium, Hard)")
-    void botGamesFinishWithLegalMoves() {
-        for (Difficulty d : Difficulty.values())
-            for (int seed = 0; seed < 10; seed++) {
-                List<GameConfig.PlayerSetup> ps = Arrays.asList(new GameConfig.PlayerSetup("A", PlayerColor.RED, true),
-                        new GameConfig.PlayerSetup("B", PlayerColor.GREEN, true), new GameConfig.PlayerSetup("C", PlayerColor.BLUE, true));
-                Game g = new Game(new GameConfig(d, ps), new Board(d, new Random(seed)), new Random(seed));
-                g.setQuestionBank(Fixture.questionBank());
-                Bot bot = new Bot(new Random(seed));
-                for (int t = 0; t < 200000 && !g.isGameOver(); t++) {
-                    if (g.getPendingQuestion() != null) g.answerQuestion(bot.chooseAnswer(g.getPendingQuestion()));
-                    else if (g.isAwaitingSurpriseTarget()) { int[] tg = bot.chooseSurpriseTarget(g); assertNotNull(tg); g.selectSurpriseTarget(tg[0], tg[1]); }
-                    else if (g.isAwaitingPiece()) { int i = bot.choosePiece(g); assertTrue(g.canMove(i)); g.move(i); }
-                    else g.roll();
+
+@Test
+@DisplayName("Automated games finish with legal moves (Easy, Medium, Hard)")
+void botGamesFinishWithLegalMoves() {
+    for (Difficulty d : Difficulty.values()) {
+        for (int seed = 0; seed < 10; seed++) {
+
+            List<GameConfig.PlayerSetup> ps = Arrays.asList(
+                new GameConfig.PlayerSetup(
+                    "A", PlayerColor.RED, true),
+                new GameConfig.PlayerSetup(
+                    "B", PlayerColor.GREEN, true),
+                new GameConfig.PlayerSetup(
+                    "C", PlayerColor.BLUE, false)
+            );
+
+            Game g = new Game(
+                new GameConfig(d, ps),
+                new Board(d, new Random(seed)),
+                new Random(seed)
+            );
+
+            g.setQuestionBank(Fixture.questionBank());
+
+            Bot bot = new Bot(new Random(seed));
+
+            for (int t = 0; t < 200000 && !g.isGameOver(); t++) {
+
+                if (g.getPendingQuestion() != null) {
+                    g.answerQuestion(
+                        bot.chooseAnswer(g.getPendingQuestion()));
+
+                } else if (g.isAwaitingSurpriseTarget()) {
+                    int[] tg = bot.chooseSurpriseTarget(g);
+                    assertNotNull(tg);
+                    g.selectSurpriseTarget(tg[0], tg[1]);
+
+                } else if (g.isAwaitingPiece()) {
+                    int i = bot.choosePiece(g);
+                    assertTrue(g.canMove(i));
+                    g.move(i);
+
+                } else {
+                    g.roll();
                 }
-                assertTrue(g.isGameOver(), d + " seed " + seed);
             }
+
+            assertTrue(g.isGameOver(), d + " seed " + seed);
+        }
     }
+}
 }
