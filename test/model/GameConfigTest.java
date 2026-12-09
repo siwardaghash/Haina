@@ -112,4 +112,55 @@ class GameConfigTest {
 	            GameConfig.GameMode.TEAMS_2V2));
 	}
 
+    @Test
+    @DisplayName("Two-player game: one bot and one human")
+    void twoPlayersWithOneBotAllowed() {
+        GameConfig config = new GameConfig(
+            Difficulty.EASY,
+            Arrays.asList(
+                new GameConfig.PlayerSetup(
+                    "Bot 1", PlayerColor.RED, true),
+                new GameConfig.PlayerSetup(
+                    "Human", PlayerColor.GREEN, false)
+            ));
+
+        assertEquals(2, config.getPlayers().size());
+        assertTrue(config.getPlayers().get(0).isBot());
+        assertFalse(config.getPlayers().get(1).isBot());
+    }
+
+    @Test
+    @DisplayName("Three-player game: two bots and one human")
+    void threePlayersWithTwoBotsAllowed() {
+        GameConfig config = new GameConfig(
+            Difficulty.EASY,
+            Arrays.asList(
+                new GameConfig.PlayerSetup(
+                    "Bot 1", PlayerColor.RED, true),
+                new GameConfig.PlayerSetup(
+                    "Bot 2", PlayerColor.GREEN, true),
+                new GameConfig.PlayerSetup(
+                    "Human", PlayerColor.YELLOW, false)
+            ));
+
+        assertEquals(3, config.getPlayers().size());
+        assertTrue(config.getPlayers().get(0).isBot());
+        assertTrue(config.getPlayers().get(1).isBot());
+        assertFalse(config.getPlayers().get(2).isBot());
+    }
+
+    @Test
+    @DisplayName("Bot and human flags are preserved")
+    void botAndHumanFlagsArePreserved() {
+        GameConfig config = new GameConfig(
+            Difficulty.EASY,
+            playersWithBots(3));
+
+        assertTrue(config.getPlayers().get(0).isBot());
+        assertTrue(config.getPlayers().get(1).isBot());
+        assertTrue(config.getPlayers().get(2).isBot());
+        assertFalse(config.getPlayers().get(3).isBot());
+    }
+
+
 }
