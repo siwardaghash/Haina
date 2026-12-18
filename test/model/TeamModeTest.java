@@ -1,5 +1,8 @@
 package model;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.reflect.Method;
@@ -9,7 +12,10 @@ import java.util.Random;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-/** 2v2 Team Mode (bonus) and Classic rules. Siwar's regression checks, run as JUnit 5 tests. */
+/**
+ * Unit tests for 2v2 Team Mode (TeamModeStrategy, GameConfig teams, team rules in Game).
+ * Developer: Siwar Daghash. Test IDs UT-TM-01 .. UT-TM-12, in the order of the tests below.
+ */
 class TeamModeTest {
 
     private static void check(boolean condition, String explanation) {
@@ -55,7 +61,7 @@ class TeamModeTest {
         invoke(game, "updateFinishingOrder", new Class<?>[0]);
     }
 
-    @Test @DisplayName("Team Mode: teams are Red + Yellow and Green + Blue; four players are required")
+    @Test @DisplayName("UT-TM-01 Team Mode: teams are Red + Yellow and Green + Blue; four players are required")
     void configuration() {
         check(!new GameConfig(Difficulty.EASY, players()).isTeamMode(), "Classic is default");
         check(GameConfig.teamOf(PlayerColor.RED) == GameConfig.teamOf(PlayerColor.YELLOW), "Red + Yellow team");
@@ -69,7 +75,7 @@ class TeamModeTest {
         }
     }
 
-    @Test @DisplayName("Team Mode: the game ends when both players of one team have finished")
+    @Test @DisplayName("UT-TM-02 Team Mode: the game ends when both players of one team have finished")
     void teamVictories() throws Exception {
         Game a = create(true);
         finishPlayer(a, PlayerColor.RED);
@@ -87,7 +93,7 @@ class TeamModeTest {
         check(b.isGameOver() && b.getWinningTeam() == 1, "Green + Blue win as a team");
     }
 
-    @Test @DisplayName("Classic: the game ends when three of four finish; no winning team")
+    @Test @DisplayName("UT-TM-03 Classic: the game ends when three of four finish; no winning team")
     void classicStillWorks() throws Exception {
         Game classic = create(false);
         finishPlayer(classic, PlayerColor.RED);
@@ -115,7 +121,7 @@ class TeamModeTest {
         throw new AssertionError("No shared unprotected square found");
     }
 
-    @Test @DisplayName("Team Mode: a teammate is never captured; Classic still captures")
+    @Test @DisplayName("UT-TM-04 Team Mode: a teammate is never captured; Classic still captures")
     void friendlyCapture() throws Exception {
         Game teams = create(true);
         Piece red = player(teams, PlayerColor.RED).getPieces().get(0);
@@ -136,7 +142,7 @@ class TeamModeTest {
         check(captures == 1 && classicBlue.isInCastle(), "Classic still captures other colors");
     }
 
-    @Test @DisplayName("Team Mode: a teammate's Double Block does not block, an opponent's does")
+    @Test @DisplayName("UT-TM-05 Team Mode: a teammate's Double Block does not block, an opponent's does")
     void friendlyBlock() throws Exception {
         Game teams = create(true);
         Piece yellow1 = player(teams, PlayerColor.YELLOW).getPieces().get(0);
@@ -151,5 +157,60 @@ class TeamModeTest {
                 "Yellow double block must not block Red teammate");
         check((Boolean) invoke(teams, "hasOpposingBlock", sig, PlayerColor.GREEN, ring, index),
                 "Yellow double block must block Green opponent");
+    }
+
+    @Test @DisplayName("UT-TM-06 Team Mode: no team has won at the start of the game")
+    void noWinnerAtStart() {
+        Game game = create(true);
+        assertEquals(-1, game.getWinningTeam());
+        assertFalse(game.isGameOver());
+    }
+
+    @Test @DisplayName("UT-TM-07 Team Mode: one unfinished piece stops the team from winning")
+    void oneUnfinishedPieceBlocksTeamWin() {
+        Game game = create(true);
+        finishPlayer(game, PlayerColor.RED);
+        finishPlayer(game, PlayerColor.YELLOW);
+        player(game, PlayerColor.YELLOW).getPieces().get(3).setProgress(10);
+        assertEquals(-1, new TeamModeStrategy().getWinningTeam(game.getPlayers()));
+    }
+
+    @Test @DisplayName("UT-TM-08 Team Mode: one finished player from each team is not a win")
+    void oneFromEachTeamIsNotAWin() throws Exception {
+        Game game = create(true);
+        finishPlayer(game, PlayerColor.RED);
+        finishPlayer(game, PlayerColor.GREEN);
+        update(game);
+        assertFalse(game.isGameOver());
+        assertEquals(-1, game.getWinningTeam());
+    }
+
+    @Test @DisplayName("UT-TM-09 Team Mode: a piece of the opposing team is still captured")
+    void opponentIsCapturedInTeamMode() throws Exception {
+        Game game = create(true);
+        Piece red = player(game, PlayerColor.RED).getPieces().get(0);
+        Piece green = player(game, PlayerColor.GREEN).getPieces().get(0);
+        int[] positions = sharedSquare(game, red, green);
+        red.setProgress(positions[0]);
+        green.setProgress(positions[1]);
+        int captured = (Integer) invoke(game, "captureOnLanding", new Class<?>[]{Piece.class}, red);
+        assertEquals(1, captured);
+        assertTrue(green.isInCastle());
+    }
+
+    @Test @DisplayName("UT-TM-10 Team Mode: a missing colour has no team")
+    void missingColourIsRejected() {
+        assertThrows(IllegalArgumentException.class, () -> GameConfig.teamOf(null));
+    }
+
+    @Test @DisplayName("UT-TM-11 Team Mode: there is no victory message while no team has won")
+    void noMessageWithoutWinner() {
+        assertEquals("", new TeamModeStrategy().getGameOverMessage(-1));
+    }
+
+    @Test @DisplayName("UT-TM-12 Team Mode: a game with three players is rejected")
+    void threePlayersAreRejected() {
+        assertThrows(IllegalArgumentException.class,
+                () -> new GameConfig(Difficulty.EASY, players().subList(0, 3), GameConfig.GameMode.TEAMS_2V2));
     }
 }
