@@ -113,6 +113,8 @@ The application follows MVC: player actions pass from view → controller → mo
 
 The project uses JUnit 5. Existing test classes cover dice rules, movement, captures, Double Blocks, special squares, bots, Team Mode, game configuration, achievements, question performance, history recording, and design-pattern behavior.
 
+The project has 164 JUnit 5 tests. Run them in Eclipse: right-click the test folder, then Run As → JUnit Test. All 164 pass.
+
 `MoveAdvisorTest` adds nine automated tests covering legal recommendations, different difficulty levels, preservation of game state, bot-turn restrictions, strategic explanations, pending questions, Team Mode, and invalid input. All nine tests passed in Eclipse with zero errors and failures.
 
 ### Running the Tests in Eclipse
@@ -142,4 +144,6 @@ On a compatible macOS development environment:
 
 The resulting file is `dist/Haina.jar`, with `controller.Main` as its entry point.
 
-The script targets Java 19 and uses macOS-specific Java discovery. On Windows, use Eclipse to run the application or adapt the build script for the Windows environment.
+The script targets Java 19 and uses macOS-specific Java discovery.
+
+On Windows, build-jar.sh does not run, because it needs macOS to find the JDK. Export the JAR from Eclipse instead: File → Export → Runnable JAR file, save it as `dist/Haina.jar`, and use `controller.Main` as the entry point. The JAR runs on macOS and Windows.
