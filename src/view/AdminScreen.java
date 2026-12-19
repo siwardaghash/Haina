@@ -8,7 +8,7 @@ import model.Question;
 
 /** Login-protected local question editor. */
 public final class AdminScreen extends NeonScreen {
-  
+	private String lastUsername = "";
     private static final Color LAVENDER = new Color(198, 166, 255);
     private final Runnable back;
     private final AdminController controller;
@@ -72,7 +72,7 @@ public final class AdminScreen extends NeonScreen {
                 back.run();
                 return;
             }
-            JTextField username = new JTextField(20);
+            JTextField username = new JTextField(lastUsername, 20);
             JPasswordField password = new JPasswordField(20);
             Theme.styleNeonField(username, LAVENDER);
             Theme.styleNeonField(password, LAVENDER);
@@ -86,10 +86,17 @@ public final class AdminScreen extends NeonScreen {
 
             int result = showLoginDialog(loginPanel);
             if (result!=JOptionPane.OK_OPTION) {back.run();return;}
+            if (username.getText().trim().isEmpty() || password.getPassword().length == 0) {
+                lastUsername = username.getText();
+                Theme.neonMessage(this, "Missing details", "Type your username and password.", Theme.RED);
+                SwingUtilities.invokeLater(this::authenticate);
+                return;
+            }
             char[] pwd=password.getPassword();boolean valid;
             try { valid=controller.login(username.getText(),pwd); }
             finally { Arrays.fill(pwd,'\0'); }
             if (!valid) {
+            	lastUsername = username.getText();
                 Theme.neonMessage(this, "Access denied", "Invalid username or password.", Theme.RED);
                 SwingUtilities.invokeLater(this::authenticate);   // show the login again
                 return;
@@ -504,7 +511,9 @@ public final class AdminScreen extends NeonScreen {
 
     /** Refills the list from the question bank, using the active filter and the search text. */
     private void refresh() {
-        java.util.List<Question> all = controller.questions();
+    	java.util.List<Question> all = new java.util.ArrayList<>(controller.questions());
+    	all.sort(java.util.Comparator.comparingInt((Question q) -> levelRank(q.getLevel()))
+    	        .thenComparingInt(q -> numberOf(q.getId())));
         String text = search.getText().trim().toLowerCase();
         bankEmpty = all.isEmpty();
         listModel.clear();
@@ -631,6 +640,28 @@ public final class AdminScreen extends NeonScreen {
         row.setMaximumSize(new Dimension(Integer.MAX_VALUE, Math.max(42, field.getPreferredSize().height)));
         return row;
     }
+    private static int levelRank(String level) {
+        return level.equalsIgnoreCase("easy") ? 0 : level.equalsIgnoreCase("medium") ? 1 : 2;
+    }
+
+    private static int numberOf(String id) {
+        String digits = id.replaceAll("\\D", "");
+        return digits.isEmpty() ? 0 : Integer.parseInt(digits);
+    }
+
+    private String nextId(String level) {
+        String prefix = level.equals("easy") ? "E" : level.equals("medium") ? "M" : "H";
+        java.util.Set<Integer> used = new java.util.HashSet<>();
+        for (Question q : controller.questions()) {
+            String s = q.getId();
+            if (s.startsWith(prefix) && s.substring(1).matches("\\d+"))
+                used.add(Integer.parseInt(s.substring(1)));
+        }
+        int n = 1;
+        while (used.contains(n)) n++;
+        return prefix + n;
+    } 
+    
     private void editQuestion(Question existing) {
         JTextField id = new JTextField(existing == null ? "" : existing.getId(), 22);
         JTextArea prompt = new JTextArea(existing == null ? "" : existing.getText(), 3, 32);
@@ -651,6 +682,10 @@ public final class AdminScreen extends NeonScreen {
         addFormRow(panel, "QUESTION ID", id);
         addFormRow(panel, "DIFFICULTY", pillGroup(level, new String[]{"EASY", "MEDIUM", "HARD"},
                 new Color[]{Theme.GREEN, Theme.YELLOW, Theme.RED}));
+        level.addActionListener(e -> {
+            if (existing == null) id.setText(nextId((String) level.getSelectedItem()));
+        });
+        if (existing == null) id.setText(nextId((String) level.getSelectedItem()));
         addFormRow(panel, "QUESTION", prompt);
 
         panel.add(Box.createVerticalStrut(12));
