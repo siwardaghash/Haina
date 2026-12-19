@@ -86,6 +86,12 @@ public final class AdminScreen extends NeonScreen {
 
             int result = showLoginDialog(loginPanel);
             if (result!=JOptionPane.OK_OPTION) {back.run();return;}
+            if (username.getText().trim().isEmpty() || password.getPassword().length == 0) {
+                lastUsername = username.getText();
+                Theme.neonMessage(this, "Missing details", "Type your username and password.", Theme.RED);
+                SwingUtilities.invokeLater(this::authenticate);
+                return;
+            }
             char[] pwd=password.getPassword();boolean valid;
             try { valid=controller.login(username.getText(),pwd); }
             finally { Arrays.fill(pwd,'\0'); }
