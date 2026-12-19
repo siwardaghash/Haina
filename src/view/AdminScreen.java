@@ -8,7 +8,7 @@ import model.Question;
 
 /** Login-protected local question editor. */
 public final class AdminScreen extends NeonScreen {
-  
+	private String lastUsername = "";
     private static final Color LAVENDER = new Color(198, 166, 255);
     private final Runnable back;
     private final AdminController controller;
@@ -72,7 +72,7 @@ public final class AdminScreen extends NeonScreen {
                 back.run();
                 return;
             }
-            JTextField username = new JTextField(20);
+            JTextField username = new JTextField(lastUsername, 20);
             JPasswordField password = new JPasswordField(20);
             Theme.styleNeonField(username, LAVENDER);
             Theme.styleNeonField(password, LAVENDER);
@@ -90,6 +90,7 @@ public final class AdminScreen extends NeonScreen {
             try { valid=controller.login(username.getText(),pwd); }
             finally { Arrays.fill(pwd,'\0'); }
             if (!valid) {
+            	lastUsername = username.getText();
                 Theme.neonMessage(this, "Access denied", "Invalid username or password.", Theme.RED);
                 SwingUtilities.invokeLater(this::authenticate);   // show the login again
                 return;
