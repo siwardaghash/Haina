@@ -23,16 +23,16 @@ HAINA is a Java Swing adaptation of Ludo that combines strategic board gameplay 
 4. Right-click → Run As → Java Application.
 
 ### Running the JAR
-If a runnable `Haina.jar` has already been built:
-- Double-click `Haina.jar`, or
-- Run `java -jar Haina.jar` from a terminal.
+If a runnable `HAINA.jar` has already been built:
+- Double-click `HAINA.jar`, or
+- Run `java -jar HAINA.jar` from a terminal.
 
 The application uses a `data` directory for game history, questions, achievements, and learning statistics.
 
 ## GAME FEATURES
 
 - **Game Modes:** Classic Mode and 2 vs 2 Team Mode.
-- **Bot Mode:** Play with computer-controlled players. Human and bot players can participate in the same game, with at most three bots and at least one human player. Bots automatically roll dice, choose legal moves, answer questions, and handle surprise events.
+- **Bot Mode:** Play with computer-controlled players. The maximum number of bots depends on the number of players: one bot for two players, two bots for three players, and three bots for four players. At least one human player is required in both Classic and Team Mode. Bots automatically roll dice, choose legal moves, answer questions, and handle surprise events.
 - **Difficulty Levels:** Easy, Medium and Hard, with different question difficulty and dice behavior.
 - **Question System:** Answer educational questions during gameplay.
 - **Special Squares:** Surprise events, protected squares, captures and Double Blocks.
