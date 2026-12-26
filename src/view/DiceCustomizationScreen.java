@@ -43,7 +43,7 @@ public final class DiceCustomizationScreen extends NeonScreen {
             choice.setForeground(Theme.TEXT);
             choice.setBackground(new Color(43, 35, 67));
             choice.setFocusPainted(false);
-            choice.setOpaque(true);
+            Theme.solidButton(choice);   // macOS ignores a plain button's colour and paints it white
             choice.addActionListener(e -> select(style));
             group.add(choice);
             choices.put(style, choice);
