@@ -44,6 +44,12 @@ public final class AchievementTracker {
     /** Players who had 0 pieces home while an opponent already had 2 (for Comeback Kid). */
     private final Set<PlayerColor> wasBehind = new HashSet<>();
 
+    /** 2 vs 2: teammates are not opponents, and a win is the win of the whole team. */
+    private final boolean teamMode;
+
+    public AchievementTracker() { this(false); }
+    public AchievementTracker(boolean teamMode) { this.teamMode = teamMode; }
+
     /** All trophies earned in this game, in the order they were earned. */
     public List<Unlock> getUnlocks() { return Collections.unmodifiableList(unlocks); }
 
@@ -73,11 +79,11 @@ public final class AchievementTracker {
                 if (e.getText().contains("jumps to FINISH")) unlock(found, players, actor, Achievement.LUCKY_COMMIT, e);
                 break;
             case WIN:
-                if (e.getText().contains("(#1)")) {
-                    if (wasBehind.contains(actor)) unlock(found, players, actor, Achievement.COMEBACK_KID, e);
-                    if (!answeredWrong.contains(actor) && timesCaptured.getOrDefault(actor, 0) == 0)
-                        unlock(found, players, actor, Achievement.FLAWLESS_BUILD, e);
-                }
+                if (teamMode) {
+                    if (wholeTeamHome(players, actor))
+                        for (Game.Player p : orderedFrom(players, actor))
+                            if (sameSide(p.getColor(), actor)) unlockWin(found, players, p.getColor(), e);
+                } else if (e.getText().contains("(#1)")) unlockWin(found, players, actor, e);
                 break;
             default:
                 break;
@@ -86,11 +92,32 @@ public final class AchievementTracker {
         return found;
     }
 
+    /** The two trophies for a win: each winner is checked by what happened to that player. */
+    private void unlockWin(List<Unlock> found, List<Game.Player> players, PlayerColor winner, LogEntry e) {
+        if (wasBehind.contains(winner)) unlock(found, players, winner, Achievement.COMEBACK_KID, e);
+        if (!answeredWrong.contains(winner) && timesCaptured.getOrDefault(winner, 0) == 0)
+            unlock(found, players, winner, Achievement.FLAWLESS_BUILD, e);
+    }
+
+    /** The same player, or a teammate in 2 vs 2. */
+    private boolean sameSide(PlayerColor a, PlayerColor b) {
+        return a == b || teamMode && GameConfig.teamOf(a) == GameConfig.teamOf(b);
+    }
+
+    private boolean wholeTeamHome(List<Game.Player> players, PlayerColor color) {
+        for (Game.Player p : players)
+            if (sameSide(p.getColor(), color) && finished(p) < p.getPieces().size()) return false;
+        return true;
+    }
+
+    private boolean opponentHasTwoHome(List<Game.Player> players, PlayerColor color) {
+        for (Game.Player p : players) if (!sameSide(p.getColor(), color) && finished(p) >= 2) return true;
+        return false;
+    }
+
     /** Trophies that depend on where the pieces are, checked after every event. */
     private void checkBoard(List<Unlock> found, List<Game.Player> players, Board board, LogEntry e) {
         boolean deployedTaken = anyoneHas(Achievement.DEPLOYED);
-        int mostHome = 0;
-        for (Game.Player p : players) mostHome = Math.max(mostHome, finished(p));
         for (Game.Player p : orderedFrom(players, e.getColor())) {
             List<Piece> pieces = p.getPieces();
             if (!deployedTaken && pieces.stream().anyMatch(Piece::isFinished)) {
@@ -98,7 +125,7 @@ public final class AchievementTracker {
                 deployedTaken = true;
             }
             if (hasDoubleBlock(pieces, board)) unlock(found, players, p.getColor(), Achievement.FIREWALL, e);
-            if (finished(p) == 0 && mostHome >= 2) wasBehind.add(p.getColor());
+            if (finished(p) == 0 && opponentHasTwoHome(players, p.getColor())) wasBehind.add(p.getColor());
         }
     }
 
