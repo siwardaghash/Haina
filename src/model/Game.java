@@ -627,6 +627,10 @@ public final class Game {
     private void finishTurnAfterMove() {
         updateFinishingOrder();
         if (gameOver) return;
+        if (finishingOrder.contains(getCurrentPlayer())) {   // all 4 pieces are home: nothing left to roll for, even after a 6
+            advanceTurn();
+            return;
+        }
         if (bonusRollReady) {
             message += " Bonus UltraBoost roll available!";
             return;

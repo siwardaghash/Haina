@@ -23,6 +23,15 @@ class EndOfGameTest {
         assertEquals(1, f.game.getFinishingOrder().size());
         assertSame(f.player(0), f.game.getFinishingOrder().get(0));
         assertFalse(f.game.isGameOver());
+
+        // Finishing with a 6 gives no extra roll: there is no piece left to move.
+        Fixture six = new Fixture(Difficulty.EASY, PlayerColor.RED, PlayerColor.GREEN, PlayerColor.BLUE);
+        almostDone(six, 0);
+        six.put(0, 3, six.piece(0, 3).getFinishProgress() - 6);
+        six.roll(6);
+        six.game.move(3);
+        assertEquals(1, six.game.getFinishingOrder().size());
+        assertSame(six.player(1), six.game.getCurrentPlayer());
     }
 
     @Test @DisplayName("FR-30: the game ends when all but one have finished; the last player is placed last")
