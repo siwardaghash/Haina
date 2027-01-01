@@ -81,6 +81,7 @@ public final class Game {
         this.board = board;
         this.difficulty = config.getDifficulty();
         this.teamMode = config.isTeamMode();
+        this.achievements = new AchievementTracker(teamMode);
 
         this.modeStrategy = teamMode
                 ? new TeamModeStrategy()
@@ -112,7 +113,7 @@ public final class Game {
     public List<LogEntry> getLog() { return Collections.unmodifiableList(log); }
 
     // Bonus: the trophies; they are checked after every log entry.
-    private final AchievementTracker achievements = new AchievementTracker();
+    private final AchievementTracker achievements;
     public AchievementTracker getAchievements() { return achievements; }
 
     private void log(Player player, LogEntry.Kind kind, String text) {

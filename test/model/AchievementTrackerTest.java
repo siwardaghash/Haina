@@ -90,6 +90,29 @@ class AchievementTrackerTest {
         other.onEvent(new LogEntry(PlayerColor.GREEN, "Green", LogEntry.Kind.WIN, "brought all 4 pieces home (#1)", 0),
                 f.game.getPlayers(), f.board);
         assertFalse(other.has(PlayerColor.GREEN, Achievement.FLAWLESS_BUILD));
+
+        // 2 vs 2: the first player home has not won yet; the trophy comes only when the whole team wins.
+        Fixture t = teams();
+        AchievementTracker team = t.game.getAchievements();
+        bringHome(t, 0);                                               // red is home, yellow is not
+        assertFalse(t.game.isGameOver());
+        assertFalse(team.has(PlayerColor.RED, Achievement.FLAWLESS_BUILD));
+        finishAllButOne(t, 2);
+        t.put(2, 3, t.piece(2, 3).getFinishProgress());
+        t.updateFinishingOrder();                                      // yellow is home: the team wins
+        assertTrue(t.game.isGameOver());
+        assertTrue(team.has(PlayerColor.RED, Achievement.FLAWLESS_BUILD));
+        assertTrue(team.has(PlayerColor.YELLOW, Achievement.FLAWLESS_BUILD));
+        assertFalse(team.has(PlayerColor.GREEN, Achievement.FLAWLESS_BUILD));
+
+        // 2 vs 2: red is home first but the other team wins, so red gets no trophy for a win.
+        Fixture lost = teams();
+        bringHome(lost, 0);
+        bringHome(lost, 1);
+        bringHome(lost, 3);
+        assertEquals(1, lost.game.getWinningTeam());
+        assertFalse(lost.game.getAchievements().has(PlayerColor.RED, Achievement.FLAWLESS_BUILD));
+        assertTrue(lost.game.getAchievements().has(PlayerColor.GREEN, Achievement.FLAWLESS_BUILD));
     }
 
     @Test @DisplayName("Comeback Kid: win after having 0 pieces home while an opponent had 2")
@@ -101,5 +124,33 @@ class AchievementTrackerTest {
         event(PlayerColor.RED, LogEntry.Kind.WIN, "brought all 4 pieces home (#1)", null);
         assertTrue(tracker.has(PlayerColor.RED, Achievement.COMEBACK_KID));
         assertFalse(tracker.has(PlayerColor.GREEN, Achievement.COMEBACK_KID));
+
+        // 2 vs 2: 2 pieces home of a teammate do not count, 2 pieces home of an opponent do.
+        for (int ahead : new int[] {2, 1}) {                           // 2 = yellow (teammate), 1 = green (opponent)
+            Fixture t = teams();
+            t.put(ahead, 0, t.piece(ahead, 0).getFinishProgress());
+            t.put(ahead, 1, t.piece(ahead, 1).getFinishProgress());
+            t.game.roll();                                             // any event: red has 0 home
+            bringHome(t, 0);
+            bringHome(t, 2);
+            assertEquals(0, t.game.getWinningTeam());
+            assertEquals(ahead == 1, t.game.getAchievements().has(PlayerColor.RED, Achievement.COMEBACK_KID));
+        }
+    }
+
+    /** A 2 vs 2 game: 0 = red, 1 = green, 2 = yellow, 3 = blue. */
+    private static Fixture teams() {
+        return new Fixture(Difficulty.EASY, GameConfig.GameMode.TEAMS_2V2,
+                PlayerColor.RED, PlayerColor.GREEN, PlayerColor.YELLOW, PlayerColor.BLUE);
+    }
+
+    private static void finishAllButOne(Fixture t, int player) {
+        for (int n = 0; n < 3; n++) t.put(player, n, t.piece(player, n).getFinishProgress());
+    }
+
+    private static void bringHome(Fixture t, int player) {
+        finishAllButOne(t, player);
+        t.put(player, 3, t.piece(player, 3).getFinishProgress());
+        t.updateFinishingOrder();
     }
 }

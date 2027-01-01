@@ -23,6 +23,15 @@ final class Fixture {
     Piece piece(int p, int n) { return player(p).getPieces().get(n); }
     void put(int p, int n, int progress) { piece(p, n).setProgress(progress); }
 
+    /** Runs the end-of-game check that the game makes after every move. */
+    void updateFinishingOrder() {
+        try {
+            java.lang.reflect.Method m = Game.class.getDeclaredMethod("updateFinishingOrder");
+            m.setAccessible(true);
+            m.invoke(game);
+        } catch (ReflectiveOperationException ex) { throw new AssertionError(ex); }
+    }
+
     /** Rolls the step die only (Easy), or the step die and the extra die (Medium/Hard). */
     void roll(int step) { dice.push(step - 1); game.roll(); }
     void roll(int step, int extra) { dice.push(step - 1, extra - 1); game.roll(); }
