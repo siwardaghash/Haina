@@ -137,12 +137,12 @@ public class HowToPlayScreen extends NeonScreen  {
             "• Teammates cannot capture each other. A teammate's Double Block is not an opposing block.\n" +
             "• When a surprise lets you select an opponent, you can target only the other team.\n" +
             "• The first team to bring all eight of its pieces to Finish Home wins.\n" +
-            "• Classic Mode remains unchanged. Team matches are not currently saved in Classic game history.",
+            "• Team matches are saved in Game History too, with a 2 vs 2 tag.",
             new Color(109, 188, 255));
 		addCard(content, "10  BOT MODE",
 		    "• In Game Setup, use the HUMAN/BOT switch on any player's card to let the computer control that player.\n" +
 		    "• BOT players take their turns automatically: they roll, choose a piece, answer questions, and make surprise-event choices.\n" +
-		    "• You can combine HUMAN and BOT players in the same game, including 2 vs 2 Teams.\n" +
+		    "• You can combine HUMAN and BOT players in the same game, including 2 vs 2 Teams. At least one player must be HUMAN.\n" +
 		    "• BOT answers can be correct or incorrect. Their chance of answering correctly depends on the question level.",
 		    new Color(174, 139, 245));
 

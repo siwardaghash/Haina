@@ -376,6 +376,7 @@ public final class GameBoardScreen extends NeonScreen {
             if (tick[0] >= 7) {
                 timer.stop();
                 animating = false;
+                if (!isShowing()) return;            // the player left the game while the dice rolled
                 refresh();
                 blockMessages.forEach(Runnable::run);
              // Automatically move when there is exactly one legal choice.
@@ -394,7 +395,8 @@ public final class GameBoardScreen extends NeonScreen {
                         moveAnimated(onlyMovablePiece);
                     }
                 }
-                scheduleBot(550);
+                // While a piece walks, refresh() schedules the bot at the end, after any message was closed.
+                if (!animating) scheduleBot(550);
             }
         });
         timer.start();
@@ -561,7 +563,7 @@ public final class GameBoardScreen extends NeonScreen {
                 timer.stop();
                 canvas.endHop();
                 animating = false;
-                then.run();
+                if (isShowing()) then.run();         // no question or surprise window after leaving the game
             }
         });
         timer.start();

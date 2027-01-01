@@ -9,9 +9,9 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.EnumMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 
 /**
  * Bonus: keeps every earned trophy in data/achievements.csv (date, player, trophy), so each
@@ -98,9 +98,9 @@ public final class TrophyStore {
         return records;
     }
 
-    /** Every player's collection, by player name, in the order the players first appear. */
+    /** Every player's collection, by player name (upper or lower case does not matter, as in the scoreboard). */
     public Map<String, Collection> collections() throws IOException {
-        Map<String, Collection> byPlayer = new LinkedHashMap<>();
+        Map<String, Collection> byPlayer = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
         for (Record r : readAll()) {
             Collection c = byPlayer.computeIfAbsent(r.getPlayer(), k -> new Collection());
             c.counts.merge(r.getAchievement(), 1, Integer::sum);

@@ -31,7 +31,7 @@ final class TrophyCabinet {
             Map<String, TrophyStore.Collection> collections,
             Map<String, QuestionPerformance> performance) {        // every player, the one with the most trophies first (then A-Z)
         List<String> names = new ArrayList<>(players);
-        for (String name : collections.keySet()) if (!names.contains(name)) names.add(name);
+        for (String name : collections.keySet()) if (names.stream().noneMatch(name::equalsIgnoreCase)) names.add(name);
         names.sort((a, b) -> {
             int byTrophies = distinct(collections, b) - distinct(collections, a);
             return byTrophies != 0 ? byTrophies : a.compareToIgnoreCase(b);
